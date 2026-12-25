@@ -1183,11 +1183,10 @@
       </div>
 
       <div class="header-actions">
-        <input type="file" id="snorlaxFileInput" accept="image/*" style="display:none;" />
-        <button id="uploadSnorlaxBtn" type="button" class="btn-upload" title="Upload image_45bee0.png or any Snorlax photo">
-          <span>📸</span>
-          <span>Upload Snorlax Photo</span>
-        </button>
+        <a href="https://snorzy.party" class="sound-btn" style="text-decoration:none;" title="Back to Snorzy's Party Games">
+          <span>←</span>
+          <span>Games</span>
+        </a>
         <button id="soundToggleBtn" type="button" class="sound-btn" title="Toggle Spin Sound Effects">
           <span id="soundIcon">🔊</span>
           <span id="soundLabel">Sound On</span>
@@ -1409,7 +1408,6 @@
       let historyList, historyCount, resultBanner, bannerPocketBadge, bannerHeadline, reopenModalBtn;
       let outcomeModal, modalPocketBadge, modalSubtitle, modalTitle, modalBody;
       let closeModalX, modalCloseBtn, modalSpinAgainBtn;
-      let uploadSnorlaxBtn, snorlaxFileInput;
 
       // ============================================================
       // 3. Snorlax Image Persistence (Embedded Default PNG)
@@ -1466,17 +1464,44 @@
         const ac = ensureAudioCtx();
         if (!ac) return;
         try {
+          const now = ac.currentTime;
+          // Crisp mechanical peg click (short bandpassed noise burst)
+          const bufLen = Math.max(1, Math.floor(ac.sampleRate * 0.012));
+          const noiseBuf = ac.createBuffer(1, bufLen, ac.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+          }
+          const noise = ac.createBufferSource();
+          noise.buffer = noiseBuf;
+          const bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2200 + Math.random() * 500, now);
+          bp.Q.setValueAtTime(2.4, now);
+          const nGain = ac.createGain();
+          nGain.gain.setValueAtTime(Math.min(0.45, volume * 3.8), now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+          noise.connect(bp);
+          bp.connect(nGain);
+          nGain.connect(ac.destination);
+          noise.start(now);
+
+          // Woody / plastic peg clack resonance
           const osc = ac.createOscillator();
           const gain = ac.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(620 + Math.random() * 140, ac.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(180, ac.currentTime + 0.03);
-          gain.gain.setValueAtTime(volume, ac.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.035);
-          osc.connect(gain);
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(1180 + Math.random() * 220, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.018);
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(2600, now);
+          gain.gain.setValueAtTime(Math.min(0.28, volume * 2.1), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+          osc.connect(lp);
+          lp.connect(gain);
           gain.connect(ac.destination);
-          osc.start();
-          osc.stop(ac.currentTime + 0.04);
+          osc.start(now);
+          osc.stop(now + 0.026);
         } catch (err) {}
       }
 
@@ -2134,29 +2159,8 @@
         modalCloseBtn = document.getElementById('modalCloseBtn');
         modalSpinAgainBtn = document.getElementById('modalSpinAgainBtn');
 
-        uploadSnorlaxBtn = document.getElementById('uploadSnorlaxBtn');
-        snorlaxFileInput = document.getElementById('snorlaxFileInput');
-
-        // Upload & persist custom Snorlax photo across all instances
+        // Load embedded Snorlax image
         loadSavedSnorlaxImage();
-        uploadSnorlaxBtn.addEventListener('click', function () {
-          snorlaxFileInput.click();
-        });
-        snorlaxFileInput.addEventListener('change', function (e) {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = function (ev) {
-            const dataUrl = ev.target.result;
-            applySnorlaxImage(dataUrl);
-            try {
-              localStorage.setItem(STORAGE_KEY_IMAGE, dataUrl);
-            } catch (err) {
-              // Ignore quota errors on very large images
-            }
-          };
-          reader.readAsDataURL(file);
-        });
 
         addPlayerForm.addEventListener('submit', function (e) {
           e.preventDefault();
