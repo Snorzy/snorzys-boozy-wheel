@@ -74,6 +74,25 @@
       background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.28);
       border-radius: 999px; padding: 7px 15px; font-weight: 900; font-size: 0.9rem;
     }
+    .rank-ladder {
+      background: rgba(255,250,240,0.97); color: var(--ink); border-radius: 22px;
+      padding: 14px 16px 16px; border: 4px solid #fff; box-shadow: 0 10px 0 rgba(0,0,0,0.18);
+      margin-bottom: 18px;
+    }
+    .rank-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .rank-cur { display: flex; align-items: center; gap: 10px; }
+    .rank-cur img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.16)); }
+    .rank-cur .rn { font-weight: 900; font-size: 1.15rem; color: #0f172a; }
+    .rank-cur .rs { font-size: 0.8rem; font-weight: 800; color: #64748b; }
+    .rank-bar-bg { height: 14px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-bottom: 10px; }
+    .rank-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981, #f59e0b, #ef4444); transition: width 0.55s ease; }
+    .rank-stops { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; text-align: center; }
+    .rank-stop { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0.42; filter: grayscale(1); transition: all 0.25s ease; }
+    .rank-stop.unlocked { opacity: 1; filter: none; }
+    .rank-stop.active img { transform: scale(1.18); filter: drop-shadow(0 0 8px rgba(245,158,11,0.75)); }
+    .rank-stop img { width: 38px; height: 38px; object-fit: contain; }
+    .rank-stop .rl { font-size: 0.68rem; font-weight: 900; color: #334155; }
+    .rank-stop .rp { font-size: 0.64rem; font-weight: 800; color: #d97706; }
 
     /* Milestone Map */
     .map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
@@ -250,6 +269,20 @@
         <div class="stat-pill">🏅 <span id="totalBadges">0</span> / 6 Stickers</div>
         <div class="stat-pill">🔥 Best Combo: <span id="bestCombo">0</span></div>
       </div>
+      <div class="rank-ladder">
+        <div class="rank-top">
+          <div class="rank-cur">
+            <img id="rankCurImg" alt="Current Rank" />
+            <div>
+              <div class="rn" id="rankCurName">Magikarp</div>
+              <div class="rs" id="rankCurSub">Splash! Keep playing to evolve!</div>
+            </div>
+          </div>
+          <div style="font-weight:900;font-size:0.9rem;color:#b45309;" id="rankNextLbl">3 ⭐ to Meowth</div>
+        </div>
+        <div class="rank-bar-bg"><div id="rankBarFill" class="rank-bar-fill"></div></div>
+        <div class="rank-stops" id="rankStops"></div>
+      </div>
       <div id="mapGrid" class="map-grid"></div>
     </section>
 
@@ -350,6 +383,40 @@
       const SAVE_KEY = "snorzy_chinese_quest_v2";
       const TEACHER_IMG = "https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png";
       const pokeSprite = (id) => "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" + id + ".png";
+
+      // Performance milestones: worst (Magikarp) -> best (Charizard)
+      const PERF_RANKS = [
+        { min: 0,  id: 129, name: "Magikarp",  note: "Splash! Just getting started!" },
+        { min: 3,  id: 52,  name: "Meowth",    note: "Nice work! You're catching on!" },
+        { min: 6,  id: 25,  name: "Pikachu",   note: "Electric Mandarin skills!" },
+        { min: 9,  id: 7,   name: "Squirtle",  note: "Making big waves!" },
+        { min: 12, id: 143, name: "Snorlax",   note: "Teacher Snorlax is SO proud!" },
+        { min: 16, id: 6,   name: "Charizard", note: "Mandarin Master! On fire! 🔥" }
+      ];
+
+      function getPerfRank(stars) {
+        let idx = 0;
+        for (let i = 0; i < PERF_RANKS.length; i++) {
+          if (stars >= PERF_RANKS[i].min) idx = i;
+        }
+        return { idx, cur: PERF_RANKS[idx], next: PERF_RANKS[idx + 1] || null };
+      }
+
+      function renderRankLadder(totalStars) {
+        const info = getPerfRank(totalStars);
+        $("rankCurImg").src = pokeSprite(info.cur.id);
+        $("rankCurName").textContent = "Rank: " + info.cur.name;
+        $("rankCurSub").textContent = info.cur.note;
+        $("rankNextLbl").textContent = info.next ? ((info.next.min - totalStars) + " ⭐ to " + info.next.name) : "MAX RANK! 🔥";
+        $("rankBarFill").style.width = Math.min(100, (totalStars / 18) * 100).toFixed(1) + "%";
+        $("rankStops").innerHTML = PERF_RANKS.map((r, i) =>
+          '<div class="rank-stop' + (totalStars >= r.min ? ' unlocked' : '') + (i === info.idx ? ' active' : '') + '">' +
+            '<img src="' + pokeSprite(r.id) + '" alt="' + r.name + '" />' +
+            '<div class="rl">' + r.name + '</div>' +
+            '<div class="rp">' + r.min + '⭐</div>' +
+          '</div>'
+        ).join("");
+      }
 
       const MILESTONES = [
         {
@@ -511,6 +578,7 @@
         $("totalStars").textContent = totalStars;
         $("totalBadges").textContent = totalBadges;
         $("bestCombo").textContent = progress.bestCombo || 0;
+        renderRankLadder(totalStars);
       }
 
       function finishGame(stars, msg) {
@@ -519,10 +587,11 @@
         if (stars > prev) progress.stars[curMs.id] = stars;
         saveProgress();
         showView("viewDone");
-        $("doneBuddy").src = stars >= 1 ? pokeSprite(curMs.pokeId) : TEACHER_IMG;
-        $("doneTitle").textContent = stars === 3 ? "太棒了! Superstar!" : stars >= 1 ? "Awesome! 加油!" : "Try Again!";
+        const roundRank = stars === 3 ? PERF_RANKS[5] : stars === 2 ? PERF_RANKS[4] : stars === 1 ? PERF_RANKS[2] : PERF_RANKS[0];
+        $("doneBuddy").src = pokeSprite(roundRank.id);
+        $("doneTitle").textContent = roundRank.name + " Rank! " + (stars === 3 ? "太棒了!" : stars >= 1 ? "加油!" : "Keep Trying!");
         $("doneStars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
-        $("doneScore").textContent = msg;
+        $("doneScore").textContent = msg + " • " + roundRank.note;
         $("doneBadge").classList.toggle("hidden", !gotBadge);
         if (gotBadge) $("doneBadge").textContent = "🏅 Unlocked Sticker: " + curMs.stickerName + "!";
         chime([523, 659, 784, 1046]);
