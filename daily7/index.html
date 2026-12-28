@@ -65,6 +65,70 @@
     .dot.win { background: var(--green-dark); border-color: var(--green); color: #fff; }
     .dot.lose { background: #7f1d1d; border-color: var(--red); color: #fff; }
 
+    /* Pokemon Point Accumulator */
+    .accum-card {
+      background: linear-gradient(180deg, rgba(22,44,66,0.96), rgba(14,29,44,0.96));
+      border: 1px solid rgba(245,185,66,0.3); border-radius: 18px;
+      padding: 14px 16px 16px; margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+    }
+    .accum-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .accum-rank { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .accum-sprite {
+      width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,0.08);
+      border: 1.5px solid var(--gold); padding: 3px; object-fit: contain; flex: 0 0 auto;
+      transition: transform 0.35s cubic-bezier(.2,1.6,.4,1);
+    }
+    .accum-sprite.pop { transform: scale(1.24) rotate(-6deg); }
+    .accum-name { font-weight: 900; font-size: 1.05rem; color: var(--cream); line-height: 1.1; }
+    .accum-next { font-size: 0.78rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
+    .accum-pts { text-align: right; flex: 0 0 auto; }
+    .accum-num { font-size: 1.55rem; font-weight: 900; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
+    .accum-max { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
+    .accum-delta {
+      display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(29,185,84,0.22); border: 1px solid var(--green); color: #86efac;
+      font-size: 0.74rem; font-weight: 900; opacity: 0; transform: translateY(4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .accum-delta.show { opacity: 1; transform: translateY(0); }
+    .accum-track-wrap { position: relative; padding-top: 32px; margin-top: 4px; }
+    .accum-track {
+      height: 12px; border-radius: 999px; background: rgba(255,255,255,0.1);
+      overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .accum-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #38bdf8, var(--green), var(--gold), #ff6b6b);
+      border-radius: 999px;
+      transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px rgba(245,185,66,0.45);
+    }
+    .accum-marks {
+      position: absolute; left: 0; right: 0; top: 0; height: 48px; pointer-events: none;
+    }
+    .accum-mark {
+      position: absolute; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .accum-mark img {
+      width: 26px; height: 26px; object-fit: contain;
+      filter: grayscale(1) brightness(0.45); opacity: 0.55;
+      transition: filter 0.35s ease, opacity 0.35s ease, transform 0.35s cubic-bezier(.2,1.6,.4,1);
+    }
+    .accum-mark.unlocked img { filter: none; opacity: 1; transform: scale(1.1); }
+    .accum-mark.active img { transform: scale(1.28); filter: drop-shadow(0 0 6px rgba(245,185,66,0.8)); }
+    .accum-tick { width: 2px; height: 12px; background: rgba(255,255,255,0.28); border-radius: 1px; }
+    .accum-mark.unlocked .accum-tick { background: var(--gold); }
+    .accum-lbl { font-size: 0.64rem; font-weight: 800; color: rgba(255,255,255,0.45); margin-top: 2px; }
+    .accum-mark.unlocked .accum-lbl { color: var(--gold); }
+    .sum-rank-box {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      margin: 6px 0 10px;
+    }
+    .sum-rank-box img { width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.45)); }
+    .sum-rank-box .rk-name { font-size: 1.2rem; font-weight: 900; color: var(--cream); }
+
     .card {
       background: var(--card); border: 1px solid var(--line); border-radius: 20px;
       padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.35);
@@ -179,10 +243,30 @@
     <div class="header-meta">
       <h1>Daily 7 Song Quiz</h1>
       <div class="sub" id="dateSub">Loading today's 7 songs…</div>
-      <div style="margin-top:8px;font-weight:900;font-size:0.95rem;color:var(--gold);" id="liveScore">Score: 0 / 700 pts</div>
     </div>
 
     <div id="dots" class="dots"></div>
+
+    <!-- POKEMON POINT ACCUMULATOR -->
+    <section class="accum-card" aria-label="Pokémon point rank tracker">
+      <div class="accum-top">
+        <div class="accum-rank">
+          <img id="accumSprite" class="accum-sprite" alt="Current Pokémon Rank" />
+          <div>
+            <div class="accum-name" id="accumName">Magikarp</div>
+            <div class="accum-next" id="accumNext">100 pts to Caterpie</div>
+          </div>
+        </div>
+        <div class="accum-pts">
+          <div><span class="accum-num" id="accumNum">0</span><span class="accum-delta" id="accumDelta">+0</span></div>
+          <div class="accum-max">/ 700 pts</div>
+        </div>
+      </div>
+      <div class="accum-track-wrap">
+        <div class="accum-marks" id="accumMarks"></div>
+        <div class="accum-track"><div class="accum-fill" id="accumFill"></div></div>
+      </div>
+    </section>
 
     <!-- GAME CARD -->
     <section id="gameCard" class="card">
@@ -235,6 +319,10 @@
         <div class="sub">TODAY'S SCORE</div>
       </div>
       <div id="sumScore" class="summary-score">0 / 700</div>
+      <div class="sum-rank-box">
+        <img id="sumRankImg" alt="Final Pokémon Rank" />
+        <div class="rk-name" id="sumRankName">Magikarp</div>
+      </div>
       <div id="sumEmoji" class="emoji-bar"></div>
       <div id="sumDrink" class="feedback info hidden"></div>
       <div id="sumList" class="sum-list"></div>
@@ -275,6 +363,22 @@
       const MAX_TRIES = 2;
       const STATE_KEY = "snorzy_daily7_state_v1";
       const CUSTOM_POOL_KEY = "snorzy_daily7_pool_v1";
+
+      // Pokémon benchmarks every 100 pts from 0 (Magikarp) to 700 (Mewtwo)
+      const POKE_RANKS = [
+        { min: 0,   id: 129, name: "Magikarp"  },
+        { min: 100, id: 10,  name: "Caterpie"  },
+        { min: 200, id: 52,  name: "Meowth"    },
+        { min: 300, id: 25,  name: "Pikachu"   },
+        { min: 400, id: 94,  name: "Gengar"    },
+        { min: 500, id: 6,   name: "Charizard" },
+        { min: 600, id: 149, name: "Dragonite" },
+        { min: 700, id: 150, name: "Mewtwo"    }
+      ];
+      const spriteUrl = (id) => "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" + id + ".png";
+      let displayedScore = 0;
+      let scoreAnimRaf = null;
+      let lastRankIdx = 0;
 
       // Large built-in pool of recognizable hits across decades & genres
       const DEFAULT_POOL = [
@@ -522,7 +626,79 @@
         startAudioPlayback(s);
       }
 
-      function renderDots() {
+      function getRankInfo(score) {
+        let idx = 0;
+        for (let i = 0; i < POKE_RANKS.length; i++) {
+          if (score >= POKE_RANKS[i].min) idx = i;
+        }
+        return { idx, cur: POKE_RANKS[idx], next: POKE_RANKS[idx + 1] || null };
+      }
+
+      function buildAccumMarks() {
+        const el = $("accumMarks");
+        if (!el || el.children.length) return;
+        el.innerHTML = POKE_RANKS.map((r, i) => {
+          const pct = (r.min / 700) * 100;
+          const alignStyle = i === 0 ? "left:0%;transform:translateX(0%);" : (i === POKE_RANKS.length - 1 ? "left:100%;transform:translateX(-100%);" : "left:" + pct.toFixed(2) + "%;transform:translateX(-50%);");
+          return '<div class="accum-mark" data-min="' + r.min + '" style="' + alignStyle + '">' +
+            '<img src="' + spriteUrl(r.id) + '" alt="' + r.name + '" title="' + r.name + ' (' + r.min + ')" />' +
+            '<div class="accum-tick"></div>' +
+            '<div class="accum-lbl">' + r.min + '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      function updateAccumulator(deltaPts) {
+        buildAccumMarks();
+        const target = Math.min(700, getTotalScore());
+        const info = getRankInfo(target);
+        $("accumFill").style.width = ((target / 700) * 100).toFixed(2) + "%";
+        $("accumSprite").src = spriteUrl(info.cur.id);
+        $("accumSprite").alt = info.cur.name;
+        $("accumName").textContent = info.cur.name;
+        $("accumNext").textContent = info.next
+          ? (info.next.min - target) + " pts to " + info.next.name
+          : "MAX RANK ACHIEVED! 🏆";
+
+        if (info.idx > lastRankIdx) {
+          $("accumSprite").classList.remove("pop");
+          void $("accumSprite").offsetWidth;
+          $("accumSprite").classList.add("pop");
+          setTimeout(() => $("accumSprite").classList.remove("pop"), 450);
+        }
+        lastRankIdx = info.idx;
+
+        if (deltaPts && deltaPts > 0) {
+          const dEl = $("accumDelta");
+          dEl.textContent = "+" + deltaPts;
+          dEl.classList.add("show");
+          setTimeout(() => dEl.classList.remove("show"), 2600);
+        }
+
+        document.querySelectorAll("#accumMarks .accum-mark").forEach((m, i) => {
+          m.classList.toggle("unlocked", target >= POKE_RANKS[i].min);
+          m.classList.toggle("active", i === info.idx);
+        });
+
+        // Smooth rolling counter (zebra/krillion style)
+        if (scoreAnimRaf) cancelAnimationFrame(scoreAnimRaf);
+        const startVal = displayedScore;
+        const diff = target - startVal;
+        if (diff === 0) { $("accumNum").textContent = target; return; }
+        const t0 = performance.now();
+        const dur = 750;
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          displayedScore = Math.round(startVal + diff * eased);
+          $("accumNum").textContent = displayedScore;
+          if (p < 1) scoreAnimRaf = requestAnimationFrame(step);
+          else displayedScore = target;
+        };
+        scoreAnimRaf = requestAnimationFrame(step);
+      }
+
+      function renderDots(deltaPts = 0) {
         const el = $("dots");
         el.innerHTML = "";
         for (let i = 0; i < 7; i++) {
@@ -538,7 +714,7 @@
           }
           el.appendChild(d);
         }
-        $("liveScore").textContent = "Score: " + getTotalScore() + " / 700 pts";
+        updateAccumulator(deltaPts);
       }
 
       async function renderRound() {
@@ -594,7 +770,7 @@
         const points = won ? calcPoints(elapsedSec) : 0;
         results[curIdx] = { won, skipped, tries: curGuesses.length, guesses: curGuesses.slice(), points, elapsedSec: Number(elapsedSec.toFixed(1)) };
         saveProgress();
-        renderDots();
+        renderDots(points);
 
         $("guessArea").classList.add("hidden");
         $("coverImg").classList.remove("blurred");
@@ -647,7 +823,10 @@
         $("summaryCard").classList.remove("hidden");
         const wins = results.filter((r) => r && r.won).length;
         const totalPts = getTotalScore();
+        const rInfo = getRankInfo(totalPts);
         $("sumScore").textContent = totalPts + " / 700";
+        $("sumRankImg").src = spriteUrl(rInfo.cur.id);
+        $("sumRankName").textContent = "Rank: " + rInfo.cur.name;
         $("sumEmoji").textContent = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
         const missed = 7 - wins;
         if (drinkMode) {
@@ -702,8 +881,9 @@
       $("shareBtn").onclick = () => {
         const wins = results.filter((r) => r && r.won).length;
         const totalPts = getTotalScore();
+        const rInfo = getRankInfo(totalPts);
         const bar = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
-        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + totalPts + " / 700 pts (" + wins + "/7)  " + bar + "\nhttps://daily7.snorzy.party";
+        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + totalPts + " / 700 pts • " + rInfo.cur.name + " (" + wins + "/7)  " + bar + "\nhttps://daily7.snorzy.party";
         navigator.clipboard?.writeText(txt).then(() => {
           $("shareBtn").textContent = "✓ Copied!";
           setTimeout(() => { $("shareBtn").textContent = "📋 Copy Share Result"; }, 1800);
