@@ -245,6 +245,8 @@
       <div class="sub" id="dateSub">Loading today's 7 songs…</div>
     </div>
 
+    <div id="challengeBanner" class="feedback info hidden" style="margin-bottom:14px;"></div>
+
     <div id="dots" class="dots"></div>
 
     <!-- POKEMON POINT ACCUMULATOR -->
@@ -327,7 +329,7 @@
       <div id="sumDrink" class="feedback info hidden"></div>
       <div id="sumList" class="sum-list"></div>
       <div class="controls">
-        <button id="shareBtn" type="button" class="btn green">📋 Copy Share Result</button>
+        <button id="shareBtn" type="button" class="btn green">⚔️ Challenge Friends</button>
         <button id="replayPracticeBtn" type="button" class="btn ghost">🔀 Random 7 Practice</button>
       </div>
     </section>
@@ -380,37 +382,64 @@
       let scoreAnimRaf = null;
       let lastRankIdx = 0;
 
-      // Large built-in pool of recognizable hits across decades & genres
+      // Curated pool of 145+ major Top 500 chart hits strictly from 2000–present
       const DEFAULT_POOL = [
-        ["Blinding Lights","The Weeknd"],["Mr. Brightside","The Killers"],["Bohemian Rhapsody","Queen"],
-        ["Take On Me","a-ha"],["Billie Jean","Michael Jackson"],["Sweet Child O' Mine","Guns N' Roses"],
-        ["Smells Like Teen Spirit","Nirvana"],["Uptown Funk","Mark Ronson"],["Don't Stop Believin'","Journey"],
-        ["Hey Ya!","OutKast"],["Seven Nation Army","The White Stripes"],["Africa","Toto"],
-        ["Levitating","Dua Lipa"],["As It Was","Harry Styles"],["Bad Guy","Billie Eilish"],
-        ["Shape of You","Ed Sheeran"],["Lose Yourself","Eminem"],["In the End","Linkin Park"],
-        ["Wonderwall","Oasis"],["Rolling in the Deep","Adele"],["Shake It Off","Taylor Swift"],
-        ["Cruel Summer","Taylor Swift"],["Flowers","Miley Cyrus"],["Anti-Hero","Taylor Swift"],
-        ["Espresso","Sabrina Carpenter"],["Good 4 U","Olivia Rodrigo"],["Blinding Lights","The Weeknd"],
-        ["Starboy","The Weeknd"],["Hotline Bling","Drake"],["God's Plan","Drake"],
-        ["HUMBLE.","Kendrick Lamar"],["Alright","Kendrick Lamar"],["Sicko Mode","Travis Scott"],
-        ["Gold Digger","Kanye West"],["Stronger","Kanye West"],["No Scrubs","TLC"],
-        ["Crazy in Love","Beyonce"],["Single Ladies","Beyonce"],["Umbrella","Rihanna"],
-        ["We Found Love","Rihanna"],["Poker Face","Lady Gaga"],["Bad Romance","Lady Gaga"],
-        ["Toxic","Britney Spears"],["Oops!... I Did It Again","Britney Spears"],["Party in the U.S.A.","Miley Cyrus"],
-        ["Call Me Maybe","Carly Rae Jepsen"],["Firework","Katy Perry"],["Teenage Dream","Katy Perry"],
-        ["Since U Been Gone","Kelly Clarkson"],["Sk8er Boi","Avril Lavigne"],["I Gotta Feeling","Black Eyed Peas"],
-        ["Yeah!","Usher"],["Ignition","R. Kelly"],["Mr. Worldwide","Pitbull"],
-        ["Shut Up and Dance","WALK THE MOON"],["Get Lucky","Daft Punk"],["One More Time","Daft Punk"],
-        ["Feel Good Inc.","Gorillaz"],["Clint Eastwood","Gorillaz"],["Pumped Up Kicks","Foster The People"],
-        ["Somebody That I Used To Know","Gotye"],["Sweater Weather","The Neighbourhood"],["Heat Waves","Glass Animals"],
-        ["Believer","Imagine Dragons"],["Radioactive","Imagine Dragons"],["Counting Stars","OneRepublic"],
-        ["Viva La Vida","Coldplay"],["Clocks","Coldplay"],["Yellow","Coldplay"],
-        ["Livin' on a Prayer","Bon Jovi"],["Sweet Caroline","Neil Diamond"],["Dancing Queen","ABBA"],
-        ["Mamma Mia","ABBA"],["September","Earth, Wind & Fire"],["I Will Survive","Gloria Gaynor"],
-        ["Stayin' Alive","Bee Gees"],["Beat It","Michael Jackson"],["Thriller","Michael Jackson"],
-        ["Purple Rain","Prince"],["Superstition","Stevie Wonder"],["Respect","Aretha Franklin"],
-        ["Dreams","Fleetwood Mac"],["Hotel California","Eagles"],["Back In Black","AC/DC"]
-      ].filter((x, i, a) => x[0] !== "Mr. Worldwide" && x[0] !== "Ignition" && a.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i)
+        // 2000-2004
+        ["Oops!... I Did It Again","Britney Spears"],["Bye Bye Bye","NSYNC"],["It's Gonna Be Me","NSYNC"],
+        ["Yellow","Coldplay"],["Clocks","Coldplay"],["In the End","Linkin Park"],["Numb","Linkin Park"],
+        ["Lose Yourself","Eminem"],["Without Me","Eminem"],["Ms. Jackson","OutKast"],["Hey Ya!","OutKast"],
+        ["Crazy in Love","Beyonce"],["In Da Club","50 Cent"],["21 Questions","50 Cent"],["Toxic","Britney Spears"],
+        ["Yeah!","Usher"],["My Boo","Usher"],["Since U Been Gone","Kelly Clarkson"],["Mr. Brightside","The Killers"],
+        ["Seven Nation Army","The White Stripes"],["Bring Me to Life","Evanescence"],["Complicated","Avril Lavigne"],
+        ["Sk8er Boi","Avril Lavigne"],["Hot in Herre","Nelly"],["Dilemma","Nelly"],["Fallin'","Alicia Keys"],
+        ["If I Ain't Got You","Alicia Keys"],["Boulevard of Broken Dreams","Green Day"],["Gold Digger","Kanye West"],
+        // 2005-2009
+        ["Hollaback Girl","Gwen Stefani"],["We Belong Together","Mariah Carey"],["Promiscuous","Nelly Furtado"],
+        ["SexyBack","Justin Timberlake"],["Hips Don't Lie","Shakira"],["Umbrella","Rihanna"],["Disturbia","Rihanna"],
+        ["Pon de Replay","Rihanna"],["Stronger","Kanye West"],["Flashing Lights","Kanye West"],["Low","Flo Rida"],
+        ["Viva La Vida","Coldplay"],["Poker Face","Lady Gaga"],["Just Dance","Lady Gaga"],["Bad Romance","Lady Gaga"],
+        ["Single Ladies","Beyonce"],["Halo","Beyonce"],["Love Story","Taylor Swift"],["You Belong With Me","Taylor Swift"],
+        ["I Gotta Feeling","Black Eyed Peas"],["Boom Boom Pow","Black Eyed Peas"],["Tik Tok","Kesha"],
+        ["Empire State of Mind","JAY-Z"],["Party in the U.S.A.","Miley Cyrus"],["Fireflies","Owl City"],
+        ["Kids","MGMT"],["Feel Good Inc.","Gorillaz"],["Use Somebody","Kings of Leon"],["Viva La Vida","Coldplay"],
+        ["Day 'n' Nite","Kid Cudi"],["Pursuit of Happiness","Kid Cudi"],["Forever","Drake"],
+        // 2010-2014
+        ["California Gurls","Katy Perry"],["Teenage Dream","Katy Perry"],["Firework","Katy Perry"],["Roar","Katy Perry"],
+        ["Dark Horse","Katy Perry"],["Rolling in the Deep","Adele"],["Someone Like You","Adele"],["Set Fire to the Rain","Adele"],
+        ["Just the Way You Are","Bruno Mars"],["Grenade","Bruno Mars"],["Locked Out of Heaven","Bruno Mars"],
+        ["Uptown Funk","Mark Ronson"],["We Found Love","Rihanna"],["Diamonds","Rihanna"],["Call Me Maybe","Carly Rae Jepsen"],
+        ["Somebody That I Used To Know","Gotye"],["Thrift Shop","Macklemore"],["Can't Hold Us","Macklemore"],
+        ["Get Lucky","Daft Punk"],["Blurred Lines","Robin Thicke"],["Royals","Lorde"],["Wake Me Up","Avicii"],
+        ["Levels","Avicii"],["Titanium","David Guetta"],["Counting Stars","OneRepublic"],["Radioactive","Imagine Dragons"],
+        ["Demons","Imagine Dragons"],["Pumped Up Kicks","Foster The People"],["Midnight City","M83"],
+        ["Sweater Weather","The Neighbourhood"],["Happy","Pharrell Williams"],["Shake It Off","Taylor Swift"],
+        ["Blank Space","Taylor Swift"],["Style","Taylor Swift"],["All of Me","John Legend"],["Stay With Me","Sam Smith"],
+        ["Chandelier","Sia"],["Riptide","Vance Joy"],["Shut Up and Dance","WALK THE MOON"],["Fancy","Iggy Azalea"],
+        // 2015-2019
+        ["Can't Feel My Face","The Weeknd"],["The Hills","The Weeknd"],["Starboy","The Weeknd"],["Hotline Bling","Drake"],
+        ["One Dance","Drake"],["God's Plan","Drake"],["Nice for What","Drake"],["Sorry","Justin Bieber"],
+        ["Love Yourself","Justin Bieber"],["What Do You Mean?","Justin Bieber"],["Hello","Adele"],
+        ["Closer","The Chainsmokers"],["Don't Let Me Down","The Chainsmokers"],["Lean On","Major Lazer"],
+        ["Shape of You","Ed Sheeran"],["Thinking Out Loud","Ed Sheeran"],["Perfect","Ed Sheeran"],
+        ["Despacito","Luis Fonsi"],["HUMBLE.","Kendrick Lamar"],["DNA.","Kendrick Lamar"],["LOVE.","Kendrick Lamar"],
+        ["XO Tour Llif3","Lil Uzi Vert"],["Rockstar","Post Malone"],["Circles","Post Malone"],["Sunflower","Post Malone"],
+        ["Sicko Mode","Travis Scott"],["Goosebumps","Travis Scott"],["Thank U, Next","Ariana Grande"],
+        ["7 Rings","Ariana Grande"],["Bad Guy","Billie Eilish"],["Old Town Road","Lil Nas X"],["Senorita","Shawn Mendes"],
+        ["Shallow","Lady Gaga"],["Lucid Dreams","Juice WRLD"],["Redbone","Childish Gambino"],["24K Magic","Bruno Mars"],
+        ["That's What I Like","Bruno Mars"],["New Rules","Dua Lipa"],["Havana","Camila Cabello"],
+        // 2020-Present
+        ["Blinding Lights","The Weeknd"],["Save Your Tears","The Weeknd"],["Levitating","Dua Lipa"],
+        ["Don't Start Now","Dua Lipa"],["Watermelon Sugar","Harry Styles"],["As It Was","Harry Styles"],
+        ["Drivers License","Olivia Rodrigo"],["Good 4 U","Olivia Rodrigo"],["Vampire","Olivia Rodrigo"],
+        ["Stay","The Kid LAROI"],["Peaches","Justin Bieber"],["Heat Waves","Glass Animals"],["Levitating","Dua Lipa"],
+        ["Leave The Door Open","Silk Sonic"],["Kiss Me More","Doja Cat"],["Paint The Town Red","Doja Cat"],
+        ["Industry Baby","Lil Nas X"],["Montero","Lil Nas X"],["Anti-Hero","Taylor Swift"],["Cruel Summer","Taylor Swift"],
+        ["Flowers","Miley Cyrus"],["Kill Bill","SZA"],["Snooze","SZA"],["Calm Down","Rema"],
+        ["Espresso","Sabrina Carpenter"],["Please Please Please","Sabrina Carpenter"],["Taste","Sabrina Carpenter"],
+        ["Not Like Us","Kendrick Lamar"],["Luther","Kendrick Lamar"],["Birds of a Feather","Billie Eilish"],
+        ["Pink Pony Club","Chappell Roan"],["Good Luck, Babe!","Chappell Roan"],["A Bar Song","Shaboozey"],
+        ["Die With A Smile","Lady Gaga"],["APT.","ROSE"],["Too Sweet","Hozier"],["Beautiful Things","Benson Boone"]
+      ].filter((x, i, a) => a.findIndex(y => y[0].toLowerCase() === x[0].toLowerCase() && y[1].toLowerCase() === x[1].toLowerCase()) === i)
        .map(([title, artist]) => ({ title, artist, previewUrl: "", artUrl: "", spotifyUrl: "" }));
 
       const $ = (id) => document.getElementById(id);
@@ -422,6 +451,8 @@
       let results = [];    // null | { won, tries, guesses: [], skipped, points, elapsedSec }
       let curIdx = 0;
       let roundStartMs = null;
+      const challengeParam = Number(new URLSearchParams(location.search).get("beat") || 0);
+      const challengeRank = challengeParam > 0 ? getRankInfo(challengeParam).cur.name : "";
       let audio = new Audio();
       audio.preload = "auto";
       let clipTimer = null;
@@ -829,7 +860,15 @@
         $("sumRankName").textContent = "Rank: " + rInfo.cur.name;
         $("sumEmoji").textContent = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
         const missed = 7 - wins;
-        if (drinkMode) {
+        if (challengeParam > 0) {
+          $("sumDrink").classList.remove("hidden");
+          const diff = totalPts - challengeParam;
+          $("sumDrink").textContent = diff > 0
+            ? "🏆 YOU BEAT THE CHALLENGE! +" + diff + " pts ahead of " + challengeParam + " (" + challengeRank + ")!"
+            : diff === 0
+              ? "🤝 Dead tie at " + challengeParam + " pts!"
+              : "😬 Fell " + Math.abs(diff) + " pts short of " + challengeParam + " (" + challengeRank + ")!";
+        } else if (drinkMode) {
           $("sumDrink").classList.remove("hidden");
           $("sumDrink").textContent = missed === 0 ? "🏆 Perfect 7/7! Hand out 2 shots!" : "🥃 " + wins + "/7 right • Total sips owed: " + missed;
         } else {
@@ -878,16 +917,28 @@
         $("drinkBtn").classList.toggle("active", drinkMode);
         $("drinkBtn").textContent = drinkMode ? "🥃 Sip Mode" : "😌 Chill Mode";
       };
-      $("shareBtn").onclick = () => {
+      $("shareBtn").onclick = async () => {
         const wins = results.filter((r) => r && r.won).length;
         const totalPts = getTotalScore();
         const rInfo = getRankInfo(totalPts);
         const bar = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
-        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + totalPts + " / 700 pts • " + rInfo.cur.name + " (" + wins + "/7)  " + bar + "\nhttps://daily7.snorzy.party";
-        navigator.clipboard?.writeText(txt).then(() => {
-          $("shareBtn").textContent = "✓ Copied!";
-          setTimeout(() => { $("shareBtn").textContent = "📋 Copy Share Result"; }, 1800);
-        }).catch(() => {});
+        const shareUrl = location.origin + location.pathname + "?beat=" + totalPts;
+        const txt = "🎵 Snorzy's Daily 7 (" + (practiceMode ? "Practice" : todayKey) + ")\n" +
+          totalPts + " / 700 pts • Rank: " + rInfo.cur.name + " (" + wins + "/7)\n" +
+          bar + "\n\nCan you beat my score? 👇\n" + shareUrl;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Snorzy's Daily 7 Challenge", text: txt, url: shareUrl });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(txt);
+          $("shareBtn").textContent = "✓ Challenge Link Copied!";
+          setTimeout(() => { $("shareBtn").textContent = "⚔️ Challenge Friends"; }, 2200);
+        } catch {
+          prompt("Copy and send to your friends:", txt);
+        }
       };
       $("replayPracticeBtn").onclick = () => {
         practiceMode = true;
@@ -953,7 +1004,11 @@
       };
 
       // Boot
-      $("dateSub").textContent = todayKey + " • 7 Songs • 10-Second Clips";
+      $("dateSub").textContent = todayKey + " • Top 500 Hits (2000–Now) • 10s Clips";
+      if (challengeParam > 0) {
+        $("challengeBanner").classList.remove("hidden");
+        $("challengeBanner").textContent = "⚔️ Friend Challenge: Beat " + challengeParam + " / 700 pts (" + challengeRank + ")!";
+      }
       songs = pickDaily7(todayKey);
       if (!loadProgress()) {
         results = Array(7).fill(null);
