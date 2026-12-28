@@ -256,7 +256,7 @@
           <img id="accumSprite" class="accum-sprite" alt="Current Pokémon Rank" />
           <div>
             <div class="accum-name" id="accumName">Magikarp</div>
-            <div class="accum-next" id="accumNext">100 pts to Caterpie</div>
+            <div class="accum-next" id="accumNext">100 pts to Meowth</div>
           </div>
         </div>
         <div class="accum-pts">
@@ -366,16 +366,15 @@
       const STATE_KEY = "snorzy_daily7_state_v1";
       const CUSTOM_POOL_KEY = "snorzy_daily7_pool_v1";
 
-      // Pokémon benchmarks every 100 pts from 0 (Magikarp) to 700 (Mewtwo)
+      // Pokémon benchmarks: Magikarp -> Meowth -> Jynx -> Snorlax -> Charizard -> Zapdos -> Mewtwo
       const POKE_RANKS = [
         { min: 0,   id: 129, name: "Magikarp"  },
-        { min: 100, id: 10,  name: "Caterpie"  },
-        { min: 200, id: 52,  name: "Meowth"    },
-        { min: 300, id: 25,  name: "Pikachu"   },
-        { min: 400, id: 94,  name: "Gengar"    },
-        { min: 500, id: 6,   name: "Charizard" },
-        { min: 600, id: 149, name: "Dragonite" },
-        { min: 700, id: 150, name: "Mewtwo"    }
+        { min: 100, id: 52,  name: "Meowth"    },
+        { min: 200, id: 124, name: "Jynx"      },
+        { min: 300, id: 143, name: "Snorlax"   },
+        { min: 400, id: 6,   name: "Charizard" },
+        { min: 500, id: 145, name: "Zapdos"    },
+        { min: 600, id: 150, name: "Mewtwo"    }
       ];
       const spriteUrl = (id) => "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" + id + ".png";
       let displayedScore = 0;
