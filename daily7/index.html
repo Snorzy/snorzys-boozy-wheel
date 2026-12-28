@@ -922,7 +922,7 @@
         const totalPts = getTotalScore();
         const rInfo = getRankInfo(totalPts);
         const bar = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
-        const shareUrl = location.origin + location.pathname + "?beat=" + totalPts;
+        const shareUrl = "https://daily7.snorzy.party/?beat=" + totalPts;
         const txt = "🎵 Snorzy's Daily 7 (" + (practiceMode ? "Practice" : todayKey) + ")\n" +
           totalPts + " / 700 pts • Rank: " + rInfo.cur.name + " (" + wins + "/7)\n" +
           bar + "\n\nCan you beat my score? 👇\n" + shareUrl;
