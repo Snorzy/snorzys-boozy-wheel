@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d1b2a" />
+  <title>Snorzy's GeoQuest — Speed GeoGuessr</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0c1926;
+      --card: #132537;
+      --card2: #193148;
+      --gold: #f5b942;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --cream: #faf4e6;
+      --muted: #9eb3c7;
+      --line: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1a3a52 0%, #09131d 72%);
+      color: var(--cream);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
+      background: rgba(8,17,27,0.85); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 1rem; }
+    .brand .badge {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid; place-items: center; font-size: 1.05rem;
+    }
+    .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.08);
+      color: var(--cream); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .pill:hover { background: rgba(255,255,255,0.16); }
+    .pill.active { background: var(--gold); color: #1b1200; border-color: var(--gold); }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 14px calc(36px + env(safe-area-inset-bottom)); }
+    .hero { text-align: center; padding: 18px 8px 16px; }
+    .hero h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); color: var(--gold); margin-bottom: 6px; }
+    .hero p { color: var(--muted); font-size: 0.96rem; max-width: 600px; margin: 0 auto; }
+
+    .cat-section { margin-top: 18px; }
+    .cat-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); font-weight: 900; margin-bottom: 10px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+    .mode-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 14px;
+      cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .mode-card:hover { transform: translateY(-2px); border-color: var(--gold); background: var(--card2); }
+    .mode-card .ico { font-size: 1.7rem; }
+    .mode-card .nm { font-weight: 900; font-size: 1rem; color: var(--cream); }
+    .mode-card .ds { font-size: 0.78rem; color: var(--muted); }
+
+    /* Game View */
+    .hud {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px;
+      font-weight: 800; font-size: 0.9rem;
+    }
+    .hud .val { color: var(--gold); font-variant-numeric: tabular-nums; }
+    .game-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+    @media (max-width: 860px) { .game-grid { grid-template-columns: 1fr; } }
+
+    .view-box {
+      position: relative; background: #08121b; border: 1px solid var(--line); border-radius: 16px;
+      overflow: hidden; min-height: 360px; height: clamp(340px, 56vh, 520px);
+    }
+    .pano-div, .sv-iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .clue-overlay {
+      position: absolute; bottom: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none; z-index: 15;
+    }
+    .clue-badge {
+      background: rgba(8,17,27,0.82); border: 1px solid var(--line); color: var(--cream);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; pointer-events: auto;
+    }
+    .map-box {
+      display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; overflow: hidden; height: clamp(340px, 56vh, 520px);
+    }
+    .guess-map { flex: 1; width: 100%; min-height: 250px; background: #0a1622; }
+    .map-actions { padding: 10px; background: rgba(8,17,27,0.9); border-top: 1px solid var(--line); display: flex; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 10px 18px; border-radius: 12px; border: none;
+      font-size: 0.94rem; font-weight: 800; cursor: pointer; transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.gold { background: var(--gold); color: #1b1200; }
+    .btn.green { background: var(--green); color: #051b0c; }
+    .btn.blue { background: var(--blue); color: #fff; }
+    .btn.ghost { background: rgba(255,255,255,0.1); color: var(--cream); border: 1px solid var(--line); }
+    .btn.sm { min-height: 36px; padding: 6px 12px; font-size: 0.82rem; border-radius: 9px; }
+
+    /* Round Result */
+    .res-banner {
+      margin-top: 12px; background: var(--card); border: 1px solid var(--gold); border-radius: 16px;
+      padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .res-stats { display: flex; flex-wrap: wrap; gap: 14px; font-weight: 800; font-size: 0.92rem; }
+    .res-stats .hi { color: var(--gold); font-size: 1.25rem; }
+    .res-stats .sp { color: #86efac; }
+    .drink-note { color: #fca5a5; font-size: 0.88rem; font-weight: 800; }
+
+    /* Summary */
+    .sum-card {
+      max-width: 720px; margin: 12px auto; background: var(--card); border: 1px solid var(--line);
+      border-radius: 20px; padding: 22px; text-align: center;
+    }
+    .sum-score { font-size: clamp(2.6rem, 8vw, 3.6rem); font-weight: 900; color: var(--gold); margin: 4px 0; }
+    .sum-list { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; text-align: left; }
+    .sum-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line);
+      font-size: 0.88rem; font-weight: 700;
+    }
+    .sum-row .pts { color: var(--gold); font-weight: 900; white-space: nowrap; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(4,10,16,0.8); z-index: 80;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 20px; width: 100%; max-width: 480px;
+    }
+    .modal h2 { color: var(--gold); margin-bottom: 8px; }
+    .modal p { font-size: 0.84rem; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+    .modal input {
+      width: 100%; background: #0a1622; border: 1px solid rgba(255,255,255,0.2);
+      color: var(--cream); border-radius: 10px; padding: 11px 12px; font-size: 16px;
+    }
+    .modal-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge">🌍</div>
+      <span>Snorzy's GeoQuest</span>
+    </div>
+    <div class="nav-btns">
+      <a class="pill" href="https://snorzy.party">← Games</a>
+      <button id="menuBtn" type="button" class="pill hidden">🗺️ Modes</button>
+      <button id="drinkBtn" type="button" class="pill active">🥃 Sip Mode</button>
+      <button id="keyBtn" type="button" class="pill">🔑 Google Maps Key</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- MODE SELECTOR -->
+    <section id="viewMenu">
+      <div class="hero">
+        <h1>Snorzy's GeoQuest</h1>
+        <p>5 rounds • Up to <strong>5,000 pts/round</strong> (4,000 accuracy + <strong>1,000 speed bonus</strong>!). Drop your pin fast on the map to rack up max points.</p>
+      </div>
+      <div id="challengeBanner" class="res-banner hidden" style="justify-content:center;margin-bottom:14px;font-weight:900;color:var(--gold);"></div>
+
+      <div class="cat-section">
+        <div class="cat-title">🌍 Classic &amp; Global</div>
+        <div class="mode-grid" id="gridClassic"></div>
+      </div>
+      <div class="cat-section">
+        <div class="cat-title">🗺️ By Continent</div>
+        <div class="mode-grid" id="gridContinents"></div>
+      </div>
+      <div class="cat-section">
+        <div class="cat-title">🏙️ Regions &amp; Countries</div>
+        <div class="mode-grid" id="gridRegions"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY -->
+    <section id="viewGame" class="hidden">
+      <div class="hud">
+        <span id="hudMode">World Explorer</span>
+        <span>Round <span class="val" id="hudRound">1 / 5</span></span>
+        <span>Time <span class="val" id="hudTimer">0.0s</span></span>
+        <span>Speed Bonus <span class="val" id="hudBonus">+1000</span></span>
+        <span>Score <span class="val" id="hudScore">0</span> / 25,000</span>
+      </div>
+
+      <div class="game-grid">
+        <div class="view-box">
+          <div id="gmapsPano" class="pano-div hidden"></div>
+          <iframe id="svFrame" class="sv-iframe" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <div class="clue-overlay">
+            <span class="clue-badge" id="viewBadge">Google Street View</span>
+            <button id="resetViewBtn" type="button" class="clue-badge" style="cursor:pointer;">↺ Reset View</button>
+          </div>
+        </div>
+
+        <div class="map-box">
+          <div id="guessMap" class="guess-map"></div>
+          <div class="map-actions">
+            <button id="guessBtn" type="button" class="btn green" style="flex:1;" disabled>Place a pin on the map</button>
+            <button id="nextRoundBtn" type="button" class="btn gold hidden" style="flex:1;">Next Round →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="roundResult" class="res-banner hidden">
+        <div>
+          <div style="font-size:1.1rem;font-weight:900;" id="resPlace">—</div>
+          <div class="res-stats">
+            <span>Distance: <strong id="resDist">—</strong></span>
+            <span>Time: <strong id="resTime">—</strong></span>
+            <span>Accuracy: <strong id="resAcc">—</strong></span>
+            <span class="sp">Speed: <strong id="resSpeed">—</strong></span>
+            <span class="hi" id="resTotal">+0 pts</span>
+          </div>
+          <div id="resDrink" class="drink-note hidden"></div>
+        </div>
+        <a id="resGmapsLink" class="pill" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="viewSummary" class="hidden">
+      <div class="sum-card">
+        <div style="color:var(--muted);font-weight:800;font-size:0.86rem;" id="sumModeLbl">WORLD EXPLORER</div>
+        <div class="sum-score" id="sumScore">0 / 25,000</div>
+        <div id="sumChallenge" style="font-weight:800;color:#86efac;margin-bottom:8px;"></div>
+        <div id="sumList" class="sum-list"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+          <button id="shareBtn" type="button" class="btn green">⚔️ Challenge Friends</button>
+          <button id="playAgainBtn" type="button" class="btn gold">↻ Play Again</button>
+          <button id="backModesBtn" type="button" class="btn ghost">🗺️ Change Mode</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GOOGLE MAPS KEY MODAL -->
+  <div id="keyModal" class="modal-bg hidden">
+    <div class="modal">
+      <h2>🔑 Google Maps Street View API Key</h2>
+      <p>
+        Paste your <strong>Google Maps JavaScript API key</strong> to unlock full native 360° Google Street View (with road/place labels hidden) and the interactive Google Maps pin picker!
+        Without a key, GeoQuest still runs right away using embedded Google Street View + OpenStreetMap guessing.
+      </p>
+      <input id="gmapsKeyInput" type="text" placeholder="AIzaSy..." />
+      <p style="margin-top:8px;font-size:0.78rem;">Stored only in this browser (<code>localStorage</code>). Restrict your key to <code>geo.snorzy.party</code> in Google Cloud Console.</p>
+      <div class="modal-acts">
+        <button id="keyClearBtn" type="button" class="btn ghost sm">Clear Key</button>
+        <button id="keyCloseBtn" type="button" class="btn ghost sm">Cancel</button>
+        <button id="keySaveBtn" type="button" class="btn gold sm">Save &amp; Enable</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const ROUNDS = 5;
+      const KEY_STORAGE = "snorzy_geo_gmaps_key";
+
+      // Curated verified Street View coordinates: [name, lat, lng, regionTags, scaleKm]
+      const LOCATIONS = [
+        // North America / USA
+        ["Times Square, New York", 40.7580, -73.9855, ["world","na","cities","usa","landmarks"], 4000],
+        ["Golden Gate Bridge, San Francisco", 37.8077, -122.4750, ["world","na","cities","usa","landmarks"], 4000],
+        ["National Mall, Washington D.C.", 38.8895, -77.0353, ["world","na","cities","usa","landmarks"], 4000],
+        ["South Beach, Miami", 25.7825, -80.1304, ["world","na","cities","usa","coast"], 4000],
+        ["Millennium Park, Chicago", 41.8826, -87.6226, ["world","na","cities","usa","landmarks"], 4000],
+        ["Las Vegas Strip, Nevada", 36.1147, -115.1728, ["world","na","cities","usa","landmarks"], 4000],
+        ["Pike Place Market, Seattle", 47.6097, -122.3422, ["world","na","cities","usa"], 4000],
+        ["French Quarter, New Orleans", 29.9584, -90.0644, ["world","na","cities","usa"], 4000],
+        ["Space Needle, Seattle", 47.6205, -122.3493, ["world","na","usa","landmarks"], 4000],
+        ["Boston Common, Massachusetts", 42.3550, -71.0656, ["world","na","cities","usa"], 4000],
+        ["Austin Congress Ave, Texas", 30.2672, -97.7431, ["world","na","cities","usa"], 4000],
+        ["Honolulu Waikiki Beach, Hawaii", 21.2766, -157.8278, ["world","na","usa","coast"], 4000],
+        ["Mount Rushmore, South Dakota", 43.8791, -103.4591, ["world","na","usa","landmarks"], 4000],
+        ["Grand Canyon South Rim, Arizona", 36.0544, -112.1401, ["world","na","usa","landmarks","nature"], 4000],
+        ["Salt Lake Temple, Utah", 40.7705, -111.8911, ["world","na","usa"], 4000],
+        ["Denver Union Station, Colorado", 39.7527, -105.0002, ["world","na","usa"], 4000],
+        ["Minneapolis Stone Arch, Minnesota", 44.9806, -93.2530, ["world","na","usa"], 4000],
+        ["CN Tower, Toronto", 43.6426, -79.3871, ["world","na","cities","landmarks"], 4000],
+        ["Old Montreal, Canada", 45.5048, -73.5536, ["world","na","cities"], 4000],
+        ["Zócalo, Mexico City", 19.4326, -99.1332, ["world","na","cities","landmarks"], 4000],
+        ["Vancouver Stanley Park", 49.3017, -123.1417, ["world","na","cities","nature"], 4000],
+        // South America
+        ["Christ the Redeemer Area, Rio", -22.9519, -43.2105, ["world","sa","cities","landmarks","brazil"], 3500],
+        ["Copacabana Beach, Rio", -22.9711, -43.1822, ["world","sa","cities","coast","brazil"], 3500],
+        ["Obelisco, Buenos Aires", -34.6037, -58.3816, ["world","sa","cities","landmarks"], 3500],
+        ["Plaza de Armas, Cusco", -13.5167, -71.9788, ["world","sa","landmarks"], 3500],
+        ["Plaza de Armas, Santiago", -33.4378, -70.6504, ["world","sa","cities"], 3500],
+        ["Cartagena Old Town, Colombia", 10.4236, -75.5494, ["world","sa","coast"], 3500],
+        ["Plaza Mayor, Lima", -12.0464, -77.0428, ["world","sa","cities"], 3500],
+        ["São Paulo Paulista Ave", -23.5614, -46.6559, ["world","sa","cities","brazil"], 3500],
+        // Europe
+        ["Eiffel Tower, Paris", 48.8584, 2.2945, ["world","eu","cities","landmarks","france"], 2200],
+        ["Louvre Courtyard, Paris", 48.8606, 2.3376, ["world","eu","cities","landmarks","france"], 2200],
+        ["Big Ben, London", 51.5007, -0.1246, ["world","eu","cities","landmarks","uk"], 2200],
+        ["Tower Bridge, London", 51.5055, -0.0754, ["world","eu","cities","landmarks","uk"], 2200],
+        ["Colosseum, Rome", 41.8902, 12.4922, ["world","eu","cities","landmarks","italy"], 2200],
+        ["Trevi Fountain, Rome", 41.9009, 12.4833, ["world","eu","landmarks","italy"], 2200],
+        ["Piazza San Marco, Venice", 45.4342, 12.3385, ["world","eu","cities","landmarks","italy","coast"], 2200],
+        ["Sagrada Família, Barcelona", 41.4036, 2.1744, ["world","eu","cities","landmarks"], 2200],
+        ["Brandenburg Gate, Berlin", 52.5163, 13.3777, ["world","eu","cities","landmarks"], 2200],
+        ["Dam Square, Amsterdam", 52.3731, 4.8926, ["world","eu","cities"], 2200],
+        ["Charles Bridge, Prague", 50.0865, 14.4114, ["world","eu","cities","landmarks"], 2200],
+        ["Acropolis View, Athens", 37.9715, 23.7257, ["world","eu","landmarks"], 2200],
+        ["Hallgrímskirkja, Reykjavík", 64.1417, -21.9266, ["world","eu","landmarks","nature"], 2200],
+        ["Promenade des Anglais, Nice", 43.6947, 7.2654, ["world","eu","france","coast"], 2200],
+        ["Royal Mile, Edinburgh", 55.9497, -3.1905, ["world","eu","uk"], 2200],
+        ["Duomo di Milano, Italy", 45.4642, 9.1900, ["world","eu","cities","italy","landmarks"], 2200],
+        ["Belém Tower, Lisbon", 38.6916, -9.2160, ["world","eu","cities","coast","landmarks"], 2200],
+        ["St. Stephen's, Vienna", 48.2085, 16.3738, ["world","eu","cities"], 2200],
+        // Asia
+        ["Shibuya Crossing, Tokyo", 35.6595, 139.7004, ["world","as","cities","japan","landmarks"], 3500],
+        ["Senso-ji Temple, Tokyo", 35.7148, 139.7967, ["world","as","japan","landmarks"], 3500],
+        ["Fushimi Inari, Kyoto", 34.9671, 135.7727, ["world","as","japan","landmarks"], 3500],
+        ["Dotonbori, Osaka", 34.6687, 135.5013, ["world","as","cities","japan"], 3500],
+        ["Marina Bay Sands, Singapore", 1.2834, 103.8607, ["world","as","cities","landmarks","coast"], 3500],
+        ["Myeongdong, Seoul", 37.5636, 126.9853, ["world","as","cities"], 3500],
+        ["Victoria Harbour, Hong Kong", 22.2930, 114.1680, ["world","as","cities","coast"], 3500],
+        ["Taipei 101, Taiwan", 25.0339, 121.5645, ["world","as","cities","landmarks"], 3500],
+        ["Burj Khalifa Area, Dubai", 25.1972, 55.2744, ["world","as","cities","landmarks"], 3500],
+        ["Grand Palace Area, Bangkok", 13.7500, 100.4913, ["world","as","cities","landmarks"], 3500],
+        ["Taj Mahal Approach, Agra", 27.1751, 78.0421, ["world","as","landmarks"], 3500],
+        ["Petronas Towers, Kuala Lumpur", 3.1579, 101.7116, ["world","as","cities","landmarks"], 3500],
+        ["Hagia Sophia, Istanbul", 41.0086, 28.9802, ["world","as","eu","cities","landmarks"], 3500],
+        ["Shinjuku Station, Tokyo", 35.6896, 139.7006, ["world","as","cities","japan"], 3500],
+        // Africa
+        ["V&A Waterfront, Cape Town", -33.9036, 18.4205, ["world","af","cities","coast"], 3500],
+        ["Giza Plateau, Egypt", 29.9792, 31.1342, ["world","af","landmarks"], 3500],
+        ["Jemaa el-Fnaa, Marrakech", 31.6258, -7.9891, ["world","af","cities","landmarks"], 3500],
+        ["Kenyatta Ave, Nairobi", -1.2841, 36.8219, ["world","af","cities"], 3500],
+        ["Victoria Island, Lagos", 6.4281, 3.4219, ["world","af","cities","coast"], 3500],
+        // Oceania
+        ["Sydney Opera House", -33.8568, 151.2153, ["world","oc","cities","landmarks","coast"], 2800],
+        ["Bondi Beach, Sydney", -33.8915, 151.2767, ["world","oc","cities","coast"], 2800],
+        ["Flinders Street, Melbourne", -37.8183, 144.9671, ["world","oc","cities"], 2800],
+        ["Sky Tower, Auckland", -36.8485, 174.7633, ["world","oc","cities","landmarks"], 2800],
+        ["Queenstown Lakefront, NZ", -45.0312, 168.6626, ["world","oc","nature"], 2800]
+      ].map(([name, lat, lng, tags, scaleKm]) => ({ name, lat, lng, tags, scaleKm }));
+
+      const MODES = [
+        // Classic
+        { id: "world",     cat: "classic", ico: "🌍", name: "World Explorer",   ds: "Global mix of 65+ spots",        filter: "world",     center: [20, 0],     zoom: 2, scale: 3200 },
+        { id: "cities",    cat: "classic", ico: "🏙️", name: "Major Cities",     ds: "Skylines & downtown streets",    filter: "cities",    center: [22, 10],    zoom: 2, scale: 3000 },
+        { id: "landmarks", cat: "classic", ico: "🏛️", name: "Famous Landmarks", ds: "Iconic wonders worldwide",       filter: "landmarks", center: [22, 10],    zoom: 2, scale: 3000 },
+        { id: "coast",     cat: "classic", ico: "🏖️", name: "Beaches & Coasts", ds: "Boardwalks, harbors & islands",  filter: "coast",     center: [15, 0],     zoom: 2, scale: 3200 },
+        // Continents
+        { id: "na",        cat: "cont",    ico: "🌎", name: "North America",    ds: "USA, Canada & Mexico",           filter: "na",        center: [39, -98],   zoom: 3, scale: 1800 },
+        { id: "eu",        cat: "cont",    ico: "🇪🇺", name: "Europe",           ds: "Classic plazas & capitals",      filter: "eu",        center: [49, 10],    zoom: 4, scale: 1100 },
+        { id: "as",        cat: "cont",    ico: "🌏", name: "Asia",             ds: "Neon skylines & temples",        filter: "as",        center: [28, 108],   zoom: 3, scale: 2000 },
+        { id: "sa",        cat: "cont",    ico: "🦙", name: "South America",    ds: "Rio, Buenos Aires, Andes",       filter: "sa",        center: [-18, -60],  zoom: 3, scale: 1600 },
+        { id: "af",        cat: "cont",    ico: "🦁", name: "Africa",           ds: "Cape Town, Cairo & beyond",      filter: "af",        center: [4, 18],     zoom: 3, scale: 2200 },
+        { id: "oc",        cat: "cont",    ico: "🦘", name: "Oceania",          ds: "Australia & New Zealand",        filter: "oc",        center: [-34, 155],  zoom: 4, scale: 1400 },
+        // Regions / Countries
+        { id: "usa",       cat: "reg",     ico: "🇺🇸", name: "US States",        ds: "Coast-to-coast America",         filter: "usa",       center: [39, -97],   zoom: 4, scale: 1400 },
+        { id: "japan",     cat: "reg",     ico: "🇯🇵", name: "Japan",            ds: "Tokyo, Kyoto & Osaka",           filter: "japan",     center: [35.6, 137], zoom: 6, scale: 280  },
+        { id: "italy",     cat: "reg",     ico: "🇮🇹", name: "Italy",            ds: "Rome, Venice & Milan",           filter: "italy",     center: [42.8, 12.2],zoom: 6, scale: 280  },
+        { id: "uk",        cat: "reg",     ico: "🇬🇧", name: "United Kingdom",   ds: "London & Edinburgh",             filter: "uk",        center: [53.6, -1.8],zoom: 6, scale: 250  },
+        { id: "france",    cat: "reg",     ico: "🇫🇷", name: "France",           ds: "Paris & the Riviera",            filter: "france",    center: [46.5, 3.5], zoom: 6, scale: 320  },
+        { id: "brazil",    cat: "reg",     ico: "🇧🇷", name: "Brazil",           ds: "Rio & São Paulo",                filter: "brazil",    center: [-23.2,-44.8],zoom:6, scale: 260  }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      let gmapsKey = localStorage.getItem(KEY_STORAGE) || "";
+      let gmapsReady = false;
+      let drinkMode = true;
+      let activeMode = MODES[0];
+      let deck = [];
+      let roundIdx = 0;
+      let roundResults = [];
+      let roundStartMs = 0;
+      let timerRaf = null;
+      let guessLatLng = null;
+      let locked = false;
+
+      // Leaflet fallback map refs
+      let lMap = null, lGuessMarker = null, lActualMarker = null, lLine = null;
+      // Google Maps refs
+      let gMap = null, gPano = null, gGuessMarker = null, gActualMarker = null, gLine = null;
+
+      const urlParams = new URLSearchParams(location.search);
+      const challengeBeat = Number(urlParams.get("beat") || 0);
+      const challengeModeId = urlParams.get("mode") || "";
+
+      function showView(id) {
+        ["viewMenu", "viewGame", "viewSummary"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+        $("menuBtn").classList.toggle("hidden", id === "viewMenu");
+      }
+
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const R = 6371, toRad = Math.PI / 180;
+        const dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function calcSpeedBonus(sec) {
+        if (sec <= 5) return 1000;
+        if (sec >= 60) return 0;
+        return Math.round(1000 * (1 - (sec - 5) / 55));
+      }
+
+      function renderModes() {
+        const map = { classic: $("gridClassic"), cont: $("gridContinents"), reg: $("gridRegions") };
+        Object.values(map).forEach((el) => (el.innerHTML = ""));
+        MODES.forEach((m) => {
+          const card = document.createElement("div");
+          card.className = "mode-card";
+          card.innerHTML = '<div class="ico">' + m.ico + '</div><div class="nm">' + m.name + '</div><div class="ds">' + m.ds + '</div>';
+          card.onclick = () => startMode(m);
+          map[m.cat].appendChild(card);
+        });
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function loadGoogleMapsIfNeeded() {
+        return new Promise((resolve) => {
+          if (!gmapsKey) return resolve(false);
+          if (window.google && window.google.maps) { gmapsReady = true; return resolve(true); }
+          const sc = document.createElement("script");
+          sc.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(gmapsKey);
+          sc.async = true;
+          sc.onload = () => { gmapsReady = true; resolve(true); };
+          sc.onerror = () => { gmapsReady = false; resolve(false); };
+          document.head.appendChild(sc);
+        });
+      }
+
+      function ensureLeafletMap() {
+        if (lMap) { setTimeout(() => lMap.invalidateSize(), 60); return; }
+        lMap = L.map("guessMap", { worldCopyJump: true }).setView(activeMode.center, activeMode.zoom);
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          maxZoom: 19
+        }).addTo(lMap);
+        lMap.on("click", (e) => {
+          if (locked) return;
+          setGuessPin(e.latlng.lat, e.latlng.lng);
+        });
+      }
+
+      function ensureGoogleMap() {
+        if (!gMap) {
+          gMap = new google.maps.Map($("guessMap"), {
+            center: { lat: activeMode.center[0], lng: activeMode.center[1] },
+            zoom: activeMode.zoom,
+            streetViewControl: false,
+            mapTypeControl: false,
+            fullscreenControl: false
+          });
+          gMap.addListener("click", (e) => {
+            if (locked) return;
+            setGuessPin(e.latLng.lat(), e.latLng.lng());
+          });
+        }
+        if (!gPano) {
+          gPano = new google.maps.StreetViewPanorama($("gmapsPano"), {
+            addressControl: false,
+            showRoadLabels: false,
+            fullscreenControl: false,
+            linksControl: true
+          });
+        }
+      }
+
+      function clearMarkers() {
+        if (gmapsReady && gMap) {
+          if (gGuessMarker) { gGuessMarker.setMap(null); gGuessMarker = null; }
+          if (gActualMarker) { gActualMarker.setMap(null); gActualMarker = null; }
+          if (gLine) { gLine.setMap(null); gLine = null; }
+        }
+        if (lMap) {
+          if (lGuessMarker) { lMap.removeLayer(lGuessMarker); lGuessMarker = null; }
+          if (lActualMarker) { lMap.removeLayer(lActualMarker); lActualMarker = null; }
+          if (lLine) { lMap.removeLayer(lLine); lLine = null; }
+        }
+      }
+
+      function setGuessPin(lat, lng) {
+        guessLatLng = { lat, lng };
+        $("guessBtn").disabled = false;
+        $("guessBtn").textContent = "Lock In Guess!";
+        if (gmapsReady && gMap) {
+          if (gGuessMarker) gGuessMarker.setPosition(guessLatLng);
+          else gGuessMarker = new google.maps.Marker({ position: guessLatLng, map: gMap });
+        } else if (lMap) {
+          if (lGuessMarker) lGuessMarker.setLatLng([lat, lng]);
+          else lGuessMarker = L.marker([lat, lng]).addTo(lMap);
+        }
+      }
+
+      function loadStreetView(loc) {
+        if (gmapsReady && gPano) {
+          $("gmapsPano").classList.remove("hidden");
+          $("svFrame").classList.add("hidden");
+          $("viewBadge").textContent = "Google Street View (Native)";
+          gPano.setPosition({ lat: loc.lat, lng: loc.lng });
+          gPano.setPov({ heading: Math.floor(Math.random() * 360), pitch: 2 });
+        } else {
+          $("gmapsPano").classList.add("hidden");
+          $("svFrame").classList.remove("hidden");
+          $("viewBadge").textContent = "Google Maps Street View";
+          const heading = Math.floor(Math.random() * 360);
+          $("svFrame").src = "https://maps.google.com/maps?q=&layer=c&cbll=" + loc.lat + "," + loc.lng + "&cbp=12," + heading + ",0,0,0&output=svembed";
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        roundStartMs = performance.now();
+        const tick = () => {
+          const sec = (performance.now() - roundStartMs) / 1000;
+          $("hudTimer").textContent = sec.toFixed(1) + "s";
+          $("hudBonus").textContent = "+" + calcSpeedBonus(sec);
+          timerRaf = requestAnimationFrame(tick);
+        };
+        timerRaf = requestAnimationFrame(tick);
+      }
+
+      function stopTimer() {
+        if (timerRaf) { cancelAnimationFrame(timerRaf); timerRaf = null; }
+      }
+
+      async function startMode(mode) {
+        activeMode = mode;
+        const pool = LOCATIONS.filter((l) => l.tags.includes(mode.filter));
+        const chosen = shuffle(pool);
+        deck = [];
+        for (let i = 0; i < ROUNDS; i++) deck.push(chosen[i % chosen.length]);
+        roundIdx = 0;
+        roundResults = [];
+        showView("viewGame");
+        $("hudMode").textContent = mode.ico + " " + mode.name;
+        await loadGoogleMapsIfNeeded();
+        if (gmapsReady) ensureGoogleMap();
+        else ensureLeafletMap();
+        loadRound();
+      }
+
+      function loadRound() {
+        locked = false;
+        guessLatLng = null;
+        clearMarkers();
+        const loc = deck[roundIdx];
+        $("hudRound").textContent = (roundIdx + 1) + " / " + ROUNDS;
+        const total = roundResults.reduce((s, r) => s + r.totalPts, 0);
+        $("hudScore").textContent = total.toLocaleString();
+        $("guessBtn").classList.remove("hidden");
+        $("guessBtn").disabled = true;
+        $("guessBtn").textContent = "Place a pin on the map";
+        $("nextRoundBtn").classList.add("hidden");
+        $("roundResult").classList.add("hidden");
+
+        if (gmapsReady && gMap) {
+          gMap.setCenter({ lat: activeMode.center[0], lng: activeMode.center[1] });
+          gMap.setZoom(activeMode.zoom);
+        } else if (lMap) {
+          lMap.setView(activeMode.center, activeMode.zoom);
+          setTimeout(() => lMap.invalidateSize(), 60);
+        }
+        loadStreetView(loc);
+        startTimer();
+      }
+
+      function submitGuess() {
+        if (!guessLatLng || locked) return;
+        locked = true;
+        stopTimer();
+        const loc = deck[roundIdx];
+        const sec = Math.max(0.1, (performance.now() - roundStartMs) / 1000);
+        const distKm = haversineKm(guessLatLng.lat, guessLatLng.lng, loc.lat, loc.lng);
+        const accPts = Math.round(4000 * Math.exp(-distKm / activeMode.scale));
+        const speedPts = calcSpeedBonus(sec);
+        const totalPts = Math.min(5000, accPts + speedPts);
+
+        roundResults.push({ name: loc.name, distKm, sec, accPts, speedPts, totalPts, lat: loc.lat, lng: loc.lng });
+
+        // Draw reveal marker + line
+        if (gmapsReady && gMap) {
+          gActualMarker = new google.maps.Marker({
+            position: { lat: loc.lat, lng: loc.lng }, map: gMap,
+            label: "✓"
+          });
+          gLine = new google.maps.Polyline({
+            path: [guessLatLng, { lat: loc.lat, lng: loc.lng }],
+            geodesic: true, strokeColor: "#f5b942", strokeWeight: 3, map: gMap
+          });
+          const b = new google.maps.LatLngBounds();
+          b.extend(guessLatLng); b.extend({ lat: loc.lat, lng: loc.lng });
+          gMap.fitBounds(b, 40);
+        } else if (lMap) {
+          lActualMarker = L.circleMarker([loc.lat, loc.lng], {
+            radius: 9, color: "#fff", weight: 2, fillColor: "#22c55e", fillOpacity: 1
+          }).addTo(lMap).bindPopup(loc.name).openPopup();
+          lLine = L.polyline([[guessLatLng.lat, guessLatLng.lng], [loc.lat, loc.lng]], {
+            color: "#f5b942", weight: 3, dashArray: "6,6"
+          }).addTo(lMap);
+          lMap.fitBounds(lLine.getBounds(), { padding: [36, 36], maxZoom: 12 });
+        }
+
+        const totalScore = roundResults.reduce((s, r) => s + r.totalPts, 0);
+        $("hudScore").textContent = totalScore.toLocaleString();
+        $("resPlace").textContent = "📍 " + loc.name;
+        const mi = distKm * 0.621371;
+        $("resDist").textContent = distKm < 1 ? Math.round(distKm * 1000) + " m" : Math.round(distKm).toLocaleString() + " km (" + Math.round(mi).toLocaleString() + " mi)";
+        $("resTime").textContent = sec.toFixed(1) + "s";
+        $("resAcc").textContent = accPts.toLocaleString();
+        $("resSpeed").textContent = "+" + speedPts;
+        $("resTotal").textContent = "+" + totalPts.toLocaleString() + " pts";
+        $("resGmapsLink").href = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + loc.lat + "," + loc.lng;
+
+        if (drinkMode && distKm > activeMode.scale * 0.4) {
+          $("resDrink").classList.remove("hidden");
+          $("resDrink").textContent = "🥃 Way off! Take a sip!";
+        } else {
+          $("resDrink").classList.add("hidden");
+        }
+
+        $("roundResult").classList.remove("hidden");
+        $("guessBtn").classList.add("hidden");
+        $("nextRoundBtn").classList.remove("hidden");
+        $("nextRoundBtn").textContent = roundIdx === ROUNDS - 1 ? "See Final Score →" : "Next Round →";
+      }
+
+      function showSummary() {
+        stopTimer();
+        showView("viewSummary");
+        const total = roundResults.reduce((s, r) => s + r.totalPts, 0);
+        $("sumModeLbl").textContent = (activeMode.ico + " " + activeMode.name).toUpperCase();
+        $("sumScore").textContent = total.toLocaleString() + " / 25,000";
+        if (challengeBeat > 0) {
+          const diff = total - challengeBeat;
+          $("sumChallenge").textContent = diff > 0
+            ? "🏆 You beat the challenge by " + diff.toLocaleString() + " pts!"
+            : diff === 0 ? "🤝 Dead tie!" : "😬 " + Math.abs(diff).toLocaleString() + " pts short of " + challengeBeat.toLocaleString();
+        } else {
+          $("sumChallenge").textContent = "";
+        }
+        $("sumList").innerHTML = roundResults.map((r, i) =>
+          '<div class="sum-row"><span>' + (i + 1) + '. ' + r.name + ' <span style="color:var(--muted);">(' + Math.round(r.distKm).toLocaleString() + ' km • ' + r.sec.toFixed(1) + 's)</span></span><span class="pts">+' + r.totalPts.toLocaleString() + '</span></div>'
+        ).join("");
+      }
+
+      $("guessBtn").onclick = submitGuess;
+      $("nextRoundBtn").onclick = () => {
+        roundIdx++;
+        if (roundIdx >= ROUNDS) showSummary();
+        else loadRound();
+      };
+      $("resetViewBtn").onclick = () => { if (deck[roundIdx]) loadStreetView(deck[roundIdx]); };
+      $("menuBtn").onclick = () => { stopTimer(); showView("viewMenu"); };
+      $("backModesBtn").onclick = () => { stopTimer(); showView("viewMenu"); };
+      $("playAgainBtn").onclick = () => startMode(activeMode);
+      $("drinkBtn").onclick = () => {
+        drinkMode = !drinkMode;
+        $("drinkBtn").classList.toggle("active", drinkMode);
+        $("drinkBtn").textContent = drinkMode ? "🥃 Sip Mode" : "😌 Chill Mode";
+      };
+      $("shareBtn").onclick = async () => {
+        const total = roundResults.reduce((s, r) => s + r.totalPts, 0);
+        const url = "https://geo.snorzy.party/?mode=" + activeMode.id + "&beat=" + total;
+        const txt = "🌍 Snorzy's GeoQuest — " + activeMode.name + "\nScore: " + total.toLocaleString() + " / 25,000 pts\n\nCan you beat my score? 👇\n" + url;
+        if (navigator.share) {
+          try { await navigator.share({ title: "Snorzy's GeoQuest Challenge", text: txt, url }); return; } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(txt);
+          $("shareBtn").textContent = "✓ Link Copied!";
+          setTimeout(() => { $("shareBtn").textContent = "⚔️ Challenge Friends"; }, 2200);
+        } catch {
+          prompt("Copy and send to friends:", txt);
+        }
+      };
+
+      // Google Maps API key modal
+      $("keyBtn").onclick = () => {
+        $("gmapsKeyInput").value = gmapsKey;
+        $("keyModal").classList.remove("hidden");
+      };
+      $("keyCloseBtn").onclick = () => $("keyModal").classList.add("hidden");
+      $("keyClearBtn").onclick = () => {
+        gmapsKey = ""; gmapsReady = false;
+        localStorage.removeItem(KEY_STORAGE);
+        $("keyModal").classList.add("hidden");
+        $("keyBtn").textContent = "🔑 Google Maps Key";
+      };
+      $("keySaveBtn").onclick = () => {
+        gmapsKey = $("gmapsKeyInput").value.trim();
+        if (gmapsKey) localStorage.setItem(KEY_STORAGE, gmapsKey);
+        else localStorage.removeItem(KEY_STORAGE);
+        $("keyModal").classList.add("hidden");
+        $("keyBtn").textContent = gmapsKey ? "✓ Google Maps Active" : "🔑 Google Maps Key";
+      };
+      if (gmapsKey) $("keyBtn").textContent = "✓ Google Maps Active";
+
+      if (challengeBeat > 0) {
+        const cm = MODES.find((m) => m.id === challengeModeId);
+        $("challengeBanner").classList.remove("hidden");
+        $("challengeBanner").textContent = "⚔️ Challenge: Beat " + challengeBeat.toLocaleString() + " / 25,000 pts" + (cm ? " in " + cm.name : "") + "!";
+      }
+
+      renderModes();
+    })();
+  </script>
+</body>
+</html>
