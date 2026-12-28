@@ -72,6 +72,24 @@
     .mode-card .ico { font-size: 1.7rem; }
     .mode-card .nm { font-weight: 900; font-size: 1rem; color: var(--cream); }
     .mode-card .ds { font-size: 0.78rem; color: var(--muted); }
+    .country-search-wrap { margin-top: 14px; }
+    .country-search-input {
+      width: 100%; max-width: 440px; background: #0a1622;
+      border: 1px solid rgba(255,255,255,0.2); color: var(--cream);
+      border-radius: 12px; padding: 11px 14px; font-size: 16px; margin-bottom: 10px;
+    }
+    .country-search-input:focus { outline: 2px solid var(--gold); border-color: transparent; }
+    .country-results {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px; max-height: 280px; overflow-y: auto; padding-right: 4px;
+    }
+    .country-chip {
+      background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+      padding: 9px 12px; font-size: 0.86rem; font-weight: 800; color: var(--cream);
+      cursor: pointer; display: flex; align-items: center; gap: 7px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .country-chip:hover { border-color: var(--gold); background: var(--card2); }
 
     /* Game View */
     .hud {
@@ -205,8 +223,12 @@
         <div class="mode-grid" id="gridContinents"></div>
       </div>
       <div class="cat-section">
-        <div class="cat-title">🏙️ Regions &amp; Countries</div>
-        <div class="mode-grid" id="gridRegions"></div>
+        <div class="cat-title">🇺🇸 Regions &amp; All Countries</div>
+        <div class="mode-grid" id="gridRegions" style="margin-bottom:12px;"></div>
+        <div class="country-search-wrap">
+          <input id="countrySearch" class="country-search-input" type="text" autocomplete="off" placeholder="🔎 Search any country (e.g. Japan, Canada, Egypt, Peru…)" />
+          <div id="countryResults" class="country-results"></div>
+        </div>
       </div>
     </section>
 
@@ -394,14 +416,73 @@
         { id: "sa",        cat: "cont",    ico: "🦙", name: "South America",    ds: "Rio, Buenos Aires, Andes",       filter: "sa",        center: [-18, -60],  zoom: 3, scale: 1600 },
         { id: "af",        cat: "cont",    ico: "🦁", name: "Africa",           ds: "Cape Town, Cairo & beyond",      filter: "af",        center: [4, 18],     zoom: 3, scale: 2200 },
         { id: "oc",        cat: "cont",    ico: "🦘", name: "Oceania",          ds: "Australia & New Zealand",        filter: "oc",        center: [-34, 155],  zoom: 4, scale: 1400 },
-        // Regions / Countries
-        { id: "usa",       cat: "reg",     ico: "🇺🇸", name: "US States",        ds: "Coast-to-coast America",         filter: "usa",       center: [39, -97],   zoom: 4, scale: 1400 },
-        { id: "japan",     cat: "reg",     ico: "🇯🇵", name: "Japan",            ds: "Tokyo, Kyoto & Osaka",           filter: "japan",     center: [35.6, 137], zoom: 6, scale: 280  },
-        { id: "italy",     cat: "reg",     ico: "🇮🇹", name: "Italy",            ds: "Rome, Venice & Milan",           filter: "italy",     center: [42.8, 12.2],zoom: 6, scale: 280  },
-        { id: "uk",        cat: "reg",     ico: "🇬🇧", name: "United Kingdom",   ds: "London & Edinburgh",             filter: "uk",        center: [53.6, -1.8],zoom: 6, scale: 250  },
-        { id: "france",    cat: "reg",     ico: "🇫🇷", name: "France",           ds: "Paris & the Riviera",            filter: "france",    center: [46.5, 3.5], zoom: 6, scale: 320  },
-        { id: "brazil",    cat: "reg",     ico: "🇧🇷", name: "Brazil",           ds: "Rio & São Paulo",                filter: "brazil",    center: [-23.2,-44.8],zoom:6, scale: 260  }
+        // Featured Region
+        { id: "usa",       cat: "reg",     ico: "🇺🇸", name: "US States",        ds: "Coast-to-coast America",         filter: "usa",       center: [39, -97],   zoom: 4, scale: 1400 }
       ];
+
+      // All countries list: [flag, name, lat, lng, zoom, scaleKm]
+      const ALL_COUNTRIES = [
+        ["🇦🇫","Afghanistan",34.55,69.21,6,350],["🇦🇱","Albania",41.33,19.82,7,140],["🇩🇿","Algeria",36.75,3.06,5,700],
+        ["🇦🇩","Andorra",42.51,1.52,11,20],["🇦🇴","Angola",-8.84,13.23,6,500],["🇦🇬","Antigua and Barbuda",17.12,-61.85,11,20],
+        ["🇦🇷","Argentina",-34.60,-58.38,4,900],["🇦🇲","Armenia",40.18,44.51,8,120],["🇦🇺","Australia",-33.86,151.21,4,1400],
+        ["🇦🇹","Austria",48.21,16.37,7,180],["🇦🇿","Azerbaijan",40.41,49.87,7,180],["🇧🇸","Bahamas",25.05,-77.35,8,120],
+        ["🇧🇭","Bahrain",26.23,50.59,10,30],["🇧🇩","Bangladesh",23.81,90.41,7,160],["🇧🇧","Barbados",13.10,-59.61,11,25],
+        ["🇧🇾","Belarus",53.90,27.57,6,250],["🇧🇪","Belgium",50.85,4.35,8,100],["🇧🇿","Belize",17.50,-88.20,8,90],
+        ["🇧🇯","Benin",6.37,2.42,7,180],["🇧🇹","Bhutan",27.47,89.64,8,90],["🇧🇴","Bolivia",-16.50,-68.15,6,450],
+        ["🇧🇦","Bosnia and Herzegovina",43.86,18.41,7,140],["🇧🇼","Botswana",-24.63,25.91,6,400],["🇧🇷","Brazil",-22.91,-43.17,4,1200],
+        ["🇧🇳","Brunei",4.90,114.94,10,40],["🇧🇬","Bulgaria",42.70,23.32,7,200],["🇧🇫","Burkina Faso",12.37,-1.52,6,300],
+        ["🇧🇮","Burundi",-3.38,29.36,8,90],["🇰🇭","Cambodia",11.56,104.92,7,180],["🇨🇲","Cameroon",3.85,11.50,6,350],
+        ["🇨🇦","Canada",43.65,-79.38,4,1400],["🇨🇻","Cape Verde",14.93,-23.51,9,70],["🇨🇫","Central African Republic",4.39,18.56,6,380],
+        ["🇹🇩","Chad",12.13,15.06,6,450],["🇨🇱","Chile",-33.45,-70.67,5,700],["🇨🇳","China",39.90,116.41,4,1200],
+        ["🇨🇴","Colombia",4.71,-74.07,6,450],["🇰🇲","Comoros",-11.70,43.26,9,40],["🇨🇬","Congo",-4.27,15.28,6,300],
+        ["🇨🇷","Costa Rica",9.93,-84.09,8,120],["🇭🇷","Croatia",45.81,15.98,7,180],["🇨🇺","Cuba",23.11,-82.37,7,260],
+        ["🇨🇾","Cyprus",35.19,33.38,9,70],["🇨🇿","Czechia",50.08,14.44,7,160],["🇩🇰","Denmark",55.68,12.57,7,150],
+        ["🇩🇯","Djibouti",11.59,43.15,9,60],["🇩🇲","Dominica",15.30,-61.39,11,25],["🇩🇴","Dominican Republic",18.49,-69.93,8,120],
+        ["🇪🇨","Ecuador",-0.18,-78.47,7,200],["🇪🇬","Egypt",30.04,31.24,6,380],["🇸🇻","El Salvador",13.69,-89.22,9,80],
+        ["🇬🇶","Equatorial Guinea",3.75,8.78,8,70],["🇪🇷","Eritrea",15.32,38.93,7,220],["🇪🇪","Estonia",59.44,24.75,7,120],
+        ["🇸🇿","Eswatini",-26.32,31.14,9,60],["🇪🇹","Ethiopia",9.03,38.74,6,420],["🇫🇯","Fiji",-18.14,178.44,8,120],
+        ["🇫🇮","Finland",60.17,24.94,6,320],["🇫🇷","France",48.86,2.35,6,350],["🇬🇦","Gabon",0.42,9.45,7,240],
+        ["🇬🇲","Gambia",13.45,-16.58,9,70],["🇬🇪","Georgia",41.72,44.83,7,160],["🇩🇪","Germany",52.52,13.40,6,320],
+        ["🇬🇭","Ghana",5.60,-0.19,7,220],["🇬🇷","Greece",37.98,23.73,6,260],["🇬🇩","Grenada",12.06,-61.75,11,20],
+        ["🇬🇹","Guatemala",14.63,-90.51,7,150],["🇬🇳","Guinea",9.64,-13.58,7,220],["🇬🇼","Guinea-Bissau",11.86,-15.60,8,90],
+        ["🇬🇾","Guyana",6.80,-58.16,7,220],["🇭🇹","Haiti",18.59,-72.31,8,120],["🇭🇳","Honduras",14.07,-87.19,7,180],
+        ["🇭🇺","Hungary",47.50,19.04,7,160],["🇮🇸","Iceland",64.15,-21.94,7,200],["🇮🇳","India",28.61,77.21,5,900],
+        ["🇮🇩","Indonesia",-6.21,106.85,5,950],["🇮🇷","Iran",35.69,51.39,5,550],["🇮🇶","Iraq",33.31,44.37,6,320],
+        ["🇮🇪","Ireland",53.35,-6.26,7,150],["🇮🇱","Israel",31.77,35.21,8,90],["🇮🇹","Italy",41.90,12.50,6,350],
+        ["🇯🇲","Jamaica",18.00,-76.79,9,70],["🇯🇵","Japan",35.68,139.65,6,350],["🇯🇴","Jordan",31.95,35.93,7,140],
+        ["🇰🇿","Kazakhstan",51.17,71.47,5,800],["🇰🇪","Kenya",-1.29,36.82,6,320],["🇰🇮","Kiribati",1.33,172.98,10,40],
+        ["🇰🇼","Kuwait",29.38,47.98,9,60],["🇰🇬","Kyrgyzstan",42.87,74.57,7,200],["🇱🇦","Laos",17.97,102.63,6,260],
+        ["🇱🇻","Latvia",56.95,24.11,7,140],["🇱🇧","Lebanon",33.89,35.50,9,60],["🇱🇸","Lesotho",-29.32,27.48,8,90],
+        ["🇱🇷","Liberia",6.30,-10.80,7,160],["🇱🇾","Libya",32.89,13.19,6,500],["🇱🇮","Liechtenstein",47.14,9.52,12,12],
+        ["🇱🇹","Lithuania",54.69,25.28,7,140],["🇱🇺","Luxembourg",49.61,6.13,10,30],["🇲🇬","Madagascar",-18.88,47.51,6,420],
+        ["MW","Malawi",-13.96,33.79,7,220],["🇲🇾","Malaysia",3.14,101.69,6,320],["🇲🇻","Maldives",4.18,73.51,10,40],
+        ["🇲🇱","Mali",12.64,-8.00,6,420],["🇲🇹","Malta",35.90,14.51,11,15],["🇲🇷","Mauritania",18.07,-15.96,6,380],
+        ["🇲🇺","Mauritius",-20.16,57.50,10,25],["🇲🇽","Mexico",19.43,-99.13,5,700],["🇲🇩","Moldova",47.01,28.86,8,110],
+        ["🇲🇨","Monaco",43.74,7.42,13,5],["🇲🇳","Mongolia",47.89,106.91,5,650],["🇲🇪","Montenegro",42.44,19.26,8,70],
+        ["🇲🇦","Morocco",33.57,-7.59,6,320],["🇲🇿","Mozambique",-25.97,32.57,6,480],["🇲🇲","Myanmar",16.87,96.20,6,400],
+        ["🇳🇦","Namibia",-22.56,17.07,6,450],["🇳🇵","Nepal",27.72,85.32,7,180],["🇳🇱","Netherlands",52.37,4.90,7,110],
+        ["🇳🇿","New Zealand",-36.85,174.76,5,420],["🇳🇮","Nicaragua",12.11,-86.24,7,180],["🇳🇪","Niger",13.51,2.13,6,450],
+        ["🇳🇬","Nigeria",6.52,3.38,6,400],["🇰🇵","North Korea",39.04,125.76,7,220],["🇲🇰","North Macedonia",42.00,21.43,8,80],
+        ["🇳🇴","Norway",59.91,10.75,5,450],["🇴🇲","Oman",23.59,58.41,6,320],["🇵🇰","Pakistan",33.68,73.05,6,500],
+        ["🇵🇦","Panama",8.98,-79.52,7,160],["🇵🇬","Papua New Guinea",-9.44,147.18,6,380],["🇵🇾","Paraguay",-25.26,-57.58,6,280],
+        ["🇵🇪","Peru",-12.05,-77.04,6,480],["🇵🇭","Philippines",14.60,120.98,6,380],["🇵🇱","Poland",52.23,21.01,6,280],
+        ["🇵🇹","Portugal",38.72,-9.14,7,180],["🇶🇦","Qatar",25.29,51.53,9,50],["🇷🇴","Romania",44.43,26.10,7,220],
+        ["🇷🇺","Russia",55.76,37.62,3,1800],["🇷🇼","Rwanda",-1.94,30.06,8,80],["🇸🇦","Saudi Arabia",24.71,46.68,5,600],
+        ["🇸🇳","Senegal",14.72,-17.47,7,200],["🇷🇸","Serbia",44.79,20.45,7,180],["🇸🇨","Seychelles",-4.62,55.45,10,25],
+        ["🇸🇱","Sierra Leone",8.48,-13.23,8,120],["🇸🇬","Singapore",1.35,103.82,11,18],["🇸🇰","Slovakia",48.15,17.11,7,150],
+        ["🇸🇮","Slovenia",46.06,14.51,8,90],["🇸🇴","Somalia",2.05,45.32,6,450],["🇿🇦","South Africa",-33.92,18.42,5,600],
+        ["🇰🇷","South Korea",37.57,126.98,7,180],["🇸🇸","South Sudan",4.85,31.58,6,320],["🇪🇸","Spain",40.42,-3.70,6,350],
+        ["🇱🇰","Sri Lanka",6.93,79.86,8,120],["🇸🇩","Sudan",15.50,32.56,6,500],["🇸🇷","Suriname",5.85,-55.20,7,180],
+        ["🇸🇪","Sweden",59.33,18.07,5,450],["🇨🇭","Switzerland",46.95,7.45,8,110],["🇸🇾","Syria",33.51,36.28,7,200],
+        ["🇹🇼","Taiwan",25.03,121.57,8,120],["🇹🇯","Tajikistan",38.56,68.79,7,180],["🇹🇿","Tanzania",-6.79,39.21,6,420],
+        ["🇹🇭","Thailand",13.76,100.50,6,350],["🇹🇱","Timor-Leste",-8.56,125.57,9,70],["🇹🇬","Togo",6.13,1.22,8,120],
+        ["🇹🇹","Trinidad and Tobago",10.69,-61.22,10,45],["🇹🇳","Tunisia",36.81,10.18,7,220],["🇹🇷","Turkey",41.01,28.98,6,420],
+        ["🇹🇲","Turkmenistan",37.96,58.33,6,350],["🇺🇬","Uganda",0.35,32.58,7,200],["🇺🇦","Ukraine",50.45,30.52,6,400],
+        ["🇦🇪","United Arab Emirates",25.20,55.27,8,120],["🇬🇧","United Kingdom",51.51,-0.13,6,280],["🇺🇸","United States",39.50,-98.35,4,1400],
+        ["🇺🇾","Uruguay",-34.90,-56.16,7,180],["🇺🇿","Uzbekistan",41.30,69.24,6,380],["🇻🇪","Venezuela",10.48,-66.90,6,380],
+        ["🇻🇳","Vietnam",21.03,105.85,6,380],["🇾🇪","Yemen",15.37,44.19,6,320],["🇿🇲","Zambia",-15.39,28.32,6,420],
+        ["🇿🇼","Zimbabwe",-17.83,31.05,6,300]
+      ].map(([flag, name, lat, lng, zoom, scale]) => ({ flag: flag === "MW" ? "🇲🇼" : flag, name, lat, lng, zoom, scale }));
 
       const $ = (id) => document.getElementById(id);
       let gmapsKey = localStorage.getItem(KEY_STORAGE) || "";
@@ -443,6 +524,40 @@
         return Math.round(1000 * (1 - (sec - 5) / 55));
       }
 
+      function renderCountries(query = "") {
+        const el = $("countryResults");
+        if (!el) return;
+        const q = query.trim().toLowerCase();
+        const matches = q
+          ? ALL_COUNTRIES.filter((c) => c.name.toLowerCase().includes(q))
+          : ALL_COUNTRIES;
+        el.innerHTML = matches.length
+          ? matches.map((c) => '<button type="button" class="country-chip" data-cname="' + c.name.replace(/"/g, "&quot;") + '"><span>' + c.flag + '</span><span>' + c.name + '</span></button>').join("")
+          : '<div style="color:var(--muted);font-size:0.86rem;padding:8px;">No matching countries found.</div>';
+        el.querySelectorAll(".country-chip").forEach((btn) => {
+          btn.onclick = () => {
+            const c = ALL_COUNTRIES.find((x) => x.name === btn.dataset.cname);
+            if (c) startCountryMode(c);
+          };
+        });
+      }
+
+      function startCountryMode(c) {
+        const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const mode = {
+          id: "c-" + slug,
+          cat: "reg",
+          ico: c.flag,
+          name: c.name,
+          ds: "Play " + c.name,
+          country: c,
+          center: [c.lat, c.lng],
+          zoom: c.zoom,
+          scale: c.scale
+        };
+        startMode(mode);
+      }
+
       function renderModes() {
         const map = { classic: $("gridClassic"), cont: $("gridContinents"), reg: $("gridRegions") };
         Object.values(map).forEach((el) => (el.innerHTML = ""));
@@ -453,6 +568,7 @@
           card.onclick = () => startMode(m);
           map[m.cat].appendChild(card);
         });
+        renderCountries($("countrySearch")?.value || "");
       }
 
       function shuffle(arr) {
@@ -578,10 +694,31 @@
 
       async function startMode(mode) {
         activeMode = mode;
-        const pool = LOCATIONS.filter((l) => l.tags.includes(mode.filter));
-        const chosen = shuffle(pool);
         deck = [];
-        for (let i = 0; i < ROUNDS; i++) deck.push(chosen[i % chosen.length]);
+        if (mode.country) {
+          const c = mode.country;
+          const cname = c.name.toLowerCase();
+          // Use any matching curated Street View spots first, then add nearby capital-area jitter points
+          const curated = LOCATIONS.filter((l) => l.name.toLowerCase().includes(cname) || l.tags.includes(cname));
+          deck = shuffle(curated);
+          const spreadDeg = Math.min(2.2, Math.max(0.015, c.scale / 400));
+          while (deck.length < ROUNDS) {
+            const jLat = c.lat + (Math.random() - 0.5) * spreadDeg;
+            const jLng = c.lng + (Math.random() - 0.5) * spreadDeg;
+            deck.push({
+              name: c.name + " (Spot " + (deck.length + 1) + ")",
+              lat: Number(jLat.toFixed(4)),
+              lng: Number(jLng.toFixed(4)),
+              tags: [],
+              scaleKm: c.scale
+            });
+          }
+          deck = deck.slice(0, ROUNDS);
+        } else {
+          const pool = LOCATIONS.filter((l) => l.tags.includes(mode.filter));
+          const chosen = shuffle(pool);
+          for (let i = 0; i < ROUNDS; i++) deck.push(chosen[i % chosen.length]);
+        }
         roundIdx = 0;
         roundResults = [];
         showView("viewGame");
@@ -754,6 +891,7 @@
         $("challengeBanner").textContent = "⚔️ Challenge: Beat " + challengeBeat.toLocaleString() + " / 25,000 pts" + (cm ? " in " + cm.name : "") + "!";
       }
 
+      $("countrySearch").addEventListener("input", (e) => renderCountries(e.target.value));
       renderModes();
     })();
   </script>
