@@ -88,6 +88,21 @@
       overflow: hidden; min-height: 360px; height: clamp(340px, 56vh, 520px);
     }
     .pano-div, .sv-iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .sv-cover {
+      position: absolute; top: 0; left: 0; width: min(300px, 68%); height: 104px;
+      background: linear-gradient(135deg, #0b1926 0%, #12293e 88%, rgba(18,41,62,0.92) 100%);
+      border-bottom-right-radius: 16px; border-right: 1px solid rgba(255,255,255,0.12);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      z-index: 20; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+      padding: 12px 16px; pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .sv-cover .t { font-weight: 900; font-size: 0.92rem; color: var(--gold); letter-spacing: 0.2px; }
+    .sv-cover .s { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+    .sv-cover-br {
+      position: absolute; bottom: 0; right: 0; width: 112px; height: 28px;
+      background: rgba(8,17,27,0.95); z-index: 20; pointer-events: auto;
+    }
     .clue-overlay {
       position: absolute; bottom: 10px; left: 10px; right: 10px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -209,6 +224,11 @@
         <div class="view-box">
           <div id="gmapsPano" class="pano-div hidden"></div>
           <iframe id="svFrame" class="sv-iframe" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <div id="svCover" class="sv-cover">
+            <div class="t">🕵️ Location Hidden</div>
+            <div class="s">Look around &amp; drop your pin →</div>
+          </div>
+          <div id="svCoverBR" class="sv-cover-br"></div>
           <div class="clue-overlay">
             <span class="clue-badge" id="viewBadge">Google Street View</span>
             <button id="resetViewBtn" type="button" class="clue-badge" style="cursor:pointer;">↺ Reset View</button>
@@ -460,8 +480,8 @@
       function ensureLeafletMap() {
         if (lMap) { setTimeout(() => lMap.invalidateSize(), 60); return; }
         lMap = L.map("guessMap", { worldCopyJump: true }).setView(activeMode.center, activeMode.zoom);
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19
         }).addTo(lMap);
         lMap.on("click", (e) => {
@@ -524,12 +544,16 @@
         if (gmapsReady && gPano) {
           $("gmapsPano").classList.remove("hidden");
           $("svFrame").classList.add("hidden");
+          $("svCover").classList.add("hidden");
+          $("svCoverBR").classList.add("hidden");
           $("viewBadge").textContent = "Google Street View (Native)";
           gPano.setPosition({ lat: loc.lat, lng: loc.lng });
           gPano.setPov({ heading: Math.floor(Math.random() * 360), pitch: 2 });
         } else {
           $("gmapsPano").classList.add("hidden");
           $("svFrame").classList.remove("hidden");
+          $("svCover").classList.remove("hidden");
+          $("svCoverBR").classList.remove("hidden");
           $("viewBadge").textContent = "Google Maps Street View";
           const heading = Math.floor(Math.random() * 360);
           $("svFrame").src = "https://maps.google.com/maps?q=&layer=c&cbll=" + loc.lat + "," + loc.lng + "&cbp=12," + heading + ",0,0,0&output=svembed";
