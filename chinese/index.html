@@ -6,7 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>Snorzy's Chinese Quest — Mandarin for Kids</title>
+  <link rel="icon" href="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" />
+  <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" />
+  <title>Teacher Snorlax's Chinese Quest — Mandarin for Kids</title>
   <style>
     :root {
       --bg1: #1f4e79;
@@ -83,7 +85,29 @@
       background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px;
     }
     .ms-stars { font-size: 1.15rem; letter-spacing: 2px; }
-    .ms-ico { font-size: 2.5rem; margin: 2px 0; }
+    .ms-ico { font-size: 2.5rem; margin: 2px 0; display: flex; justify-content: center; }
+    .ms-sprite { width: 86px; height: 86px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.16)); }
+    .teacher-banner {
+      display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+      background: rgba(255,250,240,0.96); color: #1e293b; border-radius: 24px;
+      padding: 14px 20px; border: 4px solid #fff; box-shadow: 0 10px 0 rgba(0,0,0,0.18);
+      margin-bottom: 16px;
+    }
+    .teacher-hero-img { width: 112px; height: 112px; object-fit: contain; flex: 0 0 auto; }
+    .teacher-bubble {
+      background: #e0f2fe; border: 2px solid #38bdf8; border-radius: 18px;
+      padding: 12px 16px; font-weight: 800; font-size: 0.98rem; color: #0c4a6e;
+      max-width: 440px; text-align: left; line-height: 1.4;
+    }
+    .teacher-bubble strong { color: #b91c1c; }
+    .teacher-coach {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: #f1f5f9; border-radius: 16px; padding: 8px 14px; margin-bottom: 12px;
+      border: 2px solid #e2e8f0;
+    }
+    .teacher-coach img { width: 48px; height: 48px; object-fit: contain; flex: 0 0 auto; }
+    .teacher-coach span { font-size: 0.88rem; font-weight: 800; color: #334155; text-align: left; }
+    .sticker .si img { width: 56px; height: 56px; object-fit: contain; }
     .ms-title { font-size: 1.2rem; font-weight: 900; color: #0f172a; }
     .ms-zh { font-size: 0.95rem; font-weight: 800; color: #dc2626; }
     .ms-acts { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
@@ -167,8 +191,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="b-ico">🏮</div>
-      <span>Snorzy's Chinese Quest</span>
+      <div class="b-ico" style="background:#fffaf0;padding:2px;box-shadow:0 3px 0 rgba(0,0,0,0.2);"><img src="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" alt="Teacher Snorlax" style="width:100%;height:100%;object-fit:contain;" /></div>
+      <span>Teacher Snorlax's Chinese Quest</span>
     </div>
     <div class="nav-btns">
       <a class="pill" href="https://snorzy.party">← Games</a>
@@ -182,8 +206,14 @@
     <!-- MILESTONE MAP -->
     <section id="viewMap">
       <div class="hero">
-        <h1>Learn Chinese Adventure! 🐼</h1>
-        <p>Tap a milestone to learn everyday phrases, listen to real Mandarin pronunciation, and earn ⭐ stars to unlock new worlds!</p>
+        <h1>Learn Chinese with Teacher Snorlax!</h1>
+        <p>Join your Pokémon study buddies to learn everyday Mandarin phrases and earn ⭐ stars!</p>
+      </div>
+      <div class="teacher-banner">
+        <img class="teacher-hero-img" src="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" alt="Teacher Snorlax" />
+        <div class="teacher-bubble" id="teacherTip">
+          <strong>你好 (nǐ hǎo)!</strong> I'm <strong>Teacher Snorlax</strong>! Tap Milestone 1 to meet Pikachu, listen carefully, and earn your first sticker!
+        </div>
       </div>
       <div class="stats-row">
         <div class="stat-pill">⭐ <span id="totalStars">0</span> / 18 Stars</div>
@@ -201,6 +231,10 @@
           <span id="learnCount">1 / 6</span>
         </div>
         <div class="prog-bg"><div id="learnFill" class="prog-fill"></div></div>
+        <div class="teacher-coach">
+          <img src="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" alt="Teacher Snorlax" />
+          <span id="learnCoach">Tap Listen, then say it out loud with me!</span>
+        </div>
         <div id="learnEmoji" class="flash-emoji">👋</div>
         <div id="learnZh" class="flash-zh">你好</div>
         <div id="learnPy" class="flash-py">nǐ hǎo</div>
@@ -224,6 +258,10 @@
           <span id="quizCount">1 / 6</span>
         </div>
         <div class="prog-bg"><div id="quizFill" class="prog-fill"></div></div>
+        <div class="teacher-coach">
+          <img src="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" alt="Teacher Snorlax" />
+          <span id="quizCoach">You got this! Pick the best answer!</span>
+        </div>
         <div id="quizPrompt" class="q-prompt">What does this phrase mean?</div>
         <div id="quizMainZh" class="flash-zh">你好</div>
         <div id="quizMainPy" class="flash-py">nǐ hǎo</div>
@@ -242,6 +280,7 @@
     <!-- MILESTONE COMPLETE -->
     <section id="viewDone" class="hidden">
       <div class="stage-card">
+        <img id="doneBuddy" src="https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png" alt="Teacher Snorlax" style="width:110px;height:110px;object-fit:contain;margin-bottom:4px;" />
         <h2 id="doneTitle" style="font-size:1.9rem;color:#0f172a;">太棒了! Awesome Job!</h2>
         <div id="doneStars" class="cel-stars">⭐⭐⭐</div>
         <div id="doneScore" style="font-weight:900;color:#334155;font-size:1.1rem;">6 / 6 Correct!</div>
@@ -269,9 +308,12 @@
       "use strict";
       const SAVE_KEY = "snorzy_chinese_quest_v1";
 
+      const TEACHER_IMG = "https://raw.githubusercontent.com/Snorzy/snorzys-boozy-wheel/main/assets/chinese-teacher-snorlax.png";
+      const pokeSprite = (id) => "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" + id + ".png";
+
       const MILESTONES = [
         {
-          id: "hello", title: "Friendly Hellos", ico: "👋", sticker: "🐼", stickerName: "Panda Pal",
+          id: "hello", title: "Friendly Hellos", pokeId: 25, pokeName: "Pikachu", stickerName: "Pikachu Pal",
           sample: "你好 · 谢谢 · 再见",
           phrases: [
             { zh: "你好", py: "nǐ hǎo", en: "Hello", e: "👋" },
@@ -284,7 +326,7 @@
           ]
         },
         {
-          id: "nums", title: "Numbers 1–10", ico: "🔢", sticker: "🏮", stickerName: "Lucky Lantern",
+          id: "nums", title: "Numbers 1–10", pokeId: 7, pokeName: "Squirtle", stickerName: "Squirtle Counter",
           sample: "一 · 二 · 三 · 十",
           phrases: [
             { zh: "一", py: "yī", en: "One (1)", e: "1️⃣" },
@@ -297,7 +339,7 @@
           ]
         },
         {
-          id: "family", title: "Family & Friends", ico: "👨‍👩‍👧", sticker: "❤️", stickerName: "Super Heart",
+          id: "family", title: "Family & Friends", pokeId: 133, pokeName: "Eevee", stickerName: "Eevee Friend",
           sample: "妈妈 · 爸爸 · 朋友",
           phrases: [
             { zh: "妈妈", py: "mā ma", en: "Mom", e: "👩" },
@@ -310,7 +352,7 @@
           ]
         },
         {
-          id: "food", title: "Yummy Food & Drinks", ico: "🥟", sticker: "🥟", stickerName: "Dumpling Master",
+          id: "food", title: "Yummy Food & Drinks", pokeId: 143, pokeName: "Snorlax", stickerName: "Snorlax Foodie",
           sample: "水 · 米饭 · 好吃",
           phrases: [
             { zh: "水", py: "shuǐ", en: "Water", e: "💧" },
@@ -323,7 +365,7 @@
           ]
         },
         {
-          id: "animals", title: "Colors & Animals", ico: "🐉", sticker: "🐉", stickerName: "Little Dragon",
+          id: "animals", title: "Colors & Animals", pokeId: 4, pokeName: "Charmander", stickerName: "Charmander Star",
           sample: "熊猫 · 猫 · 红色",
           phrases: [
             { zh: "熊猫", py: "xióng māo", en: "Panda", e: "🐼" },
@@ -336,7 +378,7 @@
           ]
         },
         {
-          id: "super", title: "Daily Super Phrases", ico: "🚀", sticker: "👑", stickerName: "Mandarin Champ",
+          id: "super", title: "Daily Super Phrases", pokeId: 151, pokeName: "Mew", stickerName: "Mew Champ",
           sample: "请问 · 太棒了 · 加油",
           phrases: [
             { zh: "请问", py: "qǐng wèn", en: "Excuse me / May I ask", e: "🙋" },
@@ -424,7 +466,7 @@
           const starStr = "⭐".repeat(st) + "☆".repeat(3 - st);
           card.innerHTML =
             '<div class="ms-top"><span class="ms-num">Milestone ' + (idx + 1) + '</span><span class="ms-stars">' + (unlocked ? starStr : "🔒") + '</span></div>' +
-            '<div class="ms-ico">' + m.ico + '</div>' +
+            '<div class="ms-ico"><img class="ms-sprite" src="' + pokeSprite(m.pokeId) + '" alt="' + m.pokeName + '" /></div>' +
             '<div class="ms-title">' + m.title + '</div>' +
             '<div class="ms-zh">' + m.sample + '</div>' +
             '<div class="ms-acts">' +
@@ -450,7 +492,8 @@
 
       function renderLearnCard() {
         const p = curMs.phrases[learnIdx];
-        $("learnTitle").textContent = curMs.ico + " " + curMs.title;
+        $("learnTitle").textContent = curMs.pokeName + "'s Class: " + curMs.title;
+        $("learnCoach").textContent = "Say \"" + p.zh + "\" (" + p.py + ") out loud with " + curMs.pokeName + "!";
         $("learnCount").textContent = (learnIdx + 1) + " / " + curMs.phrases.length;
         $("learnFill").style.width = (((learnIdx + 1) / curMs.phrases.length) * 100) + "%";
         $("learnEmoji").textContent = p.e;
@@ -485,7 +528,8 @@
         const p = quizDeck[quizIdx];
         // Alternate between "Read Chinese -> Pick English" and "Listen Only -> Pick English"
         const listenOnly = quizIdx % 3 === 2;
-        $("quizTitle").textContent = curMs.ico + " " + curMs.title + " Quiz";
+        $("quizTitle").textContent = curMs.pokeName + "'s Quiz: " + curMs.title;
+        $("quizCoach").textContent = listenOnly ? "Shhh! Listen to the sound and pick the phrase!" : "You got this! What does this mean?";
         $("quizCount").textContent = (quizIdx + 1) + " / " + quizDeck.length;
         $("quizFill").style.width = ((quizIdx / quizDeck.length) * 100) + "%";
         $("quizPrompt").textContent = listenOnly ? "🎧 Listen carefully! Which phrase did you hear?" : "What does this Chinese phrase mean?";
@@ -514,12 +558,14 @@
               b.classList.add("correct");
               $("quizFb").className = "fb-msg ok";
               $("quizFb").textContent = "🎉 太棒了! Great job! (" + p.zh + " = " + p.en + ")";
+              $("quizCoach").textContent = "太棒了 (tài bàng le)! " + curMs.pokeName + " is proud of you!";
               chime([523, 659, 784]);
             } else {
               progress.streak = 0;
               b.classList.add("wrong");
               $("quizFb").className = "fb-msg bad";
               $("quizFb").textContent = "Nice try! " + p.zh + " (" + p.py + ") means \"" + p.en + "\"";
+              $("quizCoach").textContent = "没关系 (méi guān xi)! Tap Listen to hear it again!";
               chime([320, 260]);
               box.querySelectorAll(".opt-btn").forEach((btn, bi) => {
                 if (options[bi].zh === p.zh) btn.classList.add("correct");
@@ -543,18 +589,19 @@
         if (stars > prev) progress.stars[curMs.id] = stars;
         saveProgress();
 
+        $("doneBuddy").src = stars >= 1 ? pokeSprite(curMs.pokeId) : TEACHER_IMG;
         $("doneTitle").textContent = stars === 3 ? "太棒了! Perfect!" : stars >= 1 ? "Great Job! 加油!" : "Good Practice! Try Again!";
         $("doneStars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
         $("doneScore").textContent = quizCorrect + " / " + quizDeck.length + " Correct!";
         $("doneBadge").classList.toggle("hidden", !gotNewBadge);
-        if (gotNewBadge) $("doneBadge").textContent = "🏅 New Sticker: " + curMs.sticker + " " + curMs.stickerName + "!";
+        if (gotNewBadge) $("doneBadge").textContent = "🏅 New Sticker: " + curMs.stickerName + "!";
         chime(stars >= 1 ? [523, 659, 784, 1046] : [392, 330]);
       }
 
       function renderStickers() {
         $("stickerGrid").innerHTML = MILESTONES.map((m) => {
           const earned = (progress.stars[m.id] || 0) >= 1;
-          return '<div class="sticker' + (earned ? ' earned' : '') + '"><div class="si">' + m.sticker + '</div><div>' + m.stickerName + '</div></div>';
+          return '<div class="sticker' + (earned ? ' earned' : '') + '"><div class="si"><img src="' + pokeSprite(m.pokeId) + '" alt="' + m.pokeName + '" /></div><div>' + m.stickerName + '</div></div>';
         }).join("");
       }
 
