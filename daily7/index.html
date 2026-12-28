@@ -179,6 +179,7 @@
     <div class="header-meta">
       <h1>Daily 7 Song Quiz</h1>
       <div class="sub" id="dateSub">Loading today's 7 songs…</div>
+      <div style="margin-top:8px;font-weight:900;font-size:0.95rem;color:var(--gold);" id="liveScore">Score: 0 / 700 pts</div>
     </div>
 
     <div id="dots" class="dots"></div>
@@ -233,7 +234,7 @@
       <div class="header-meta" style="margin-bottom:6px;">
         <div class="sub">TODAY'S SCORE</div>
       </div>
-      <div id="sumScore" class="summary-score">0 / 7</div>
+      <div id="sumScore" class="summary-score">0 / 700</div>
       <div id="sumEmoji" class="emoji-bar"></div>
       <div id="sumDrink" class="feedback info hidden"></div>
       <div id="sumList" class="sum-list"></div>
@@ -314,8 +315,9 @@
       let practiceMode = false;
       let drinkMode = true;
       let songs = [];      // 7 selected song objects (with resolved previewUrl, artUrl)
-      let results = [];    // null | { won, tries, guesses: [], skipped }
+      let results = [];    // null | { won, tries, guesses: [], skipped, points, elapsedSec }
       let curIdx = 0;
+      let roundStartMs = null;
       let audio = new Audio();
       audio.preload = "auto";
       let clipTimer = null;
@@ -458,7 +460,19 @@
         $("stopBtn").classList.add("hidden");
       }
 
+      function calcPoints(elapsedSec) {
+        if (!isFinite(elapsedSec) || elapsedSec <= 3.0) return 100;
+        const maxWindow = 30.0;
+        if (elapsedSec >= maxWindow) return 20;
+        return Math.max(20, Math.round(100 - ((elapsedSec - 3.0) / (maxWindow - 3.0)) * 80));
+      }
+
+      function getTotalScore() {
+        return results.reduce((sum, r) => sum + (r && r.points ? r.points : 0), 0);
+      }
+
       function startAudioPlayback(s) {
+        if (roundStartMs === null) roundStartMs = performance.now();
         if (audio.src !== s.previewUrl) {
           audio.src = s.previewUrl;
           audio.load();
@@ -524,10 +538,12 @@
           }
           el.appendChild(d);
         }
+        $("liveScore").textContent = "Score: " + getTotalScore() + " / 700 pts";
       }
 
       async function renderRound() {
         stopClip();
+        roundStartMs = null;
         renderDots();
         if (curIdx >= 7) { renderSummary(); return; }
         $("gameCard").classList.remove("hidden");
@@ -574,7 +590,9 @@
       function finishRound(won, skipped = false) {
         stopClip();
         const s = songs[curIdx];
-        results[curIdx] = { won, skipped, tries: curGuesses.length, guesses: curGuesses.slice() };
+        const elapsedSec = roundStartMs !== null ? Math.max(0.1, (performance.now() - roundStartMs) / 1000) : 0;
+        const points = won ? calcPoints(elapsedSec) : 0;
+        results[curIdx] = { won, skipped, tries: curGuesses.length, guesses: curGuesses.slice(), points, elapsedSec: Number(elapsedSec.toFixed(1)) };
         saveProgress();
         renderDots();
 
@@ -591,10 +609,11 @@
         fb.classList.remove("hidden", "ok", "err", "info");
         if (won) {
           fb.classList.add("ok");
-          fb.textContent = "Nailed it! 🎉" + (drinkMode ? " You're safe (give a sip!)" : "");
+          const tNote = elapsedSec > 0 ? " (" + elapsedSec.toFixed(1) + "s)" : "";
+          fb.textContent = "Nailed it! +" + points + " pts" + tNote + " 🎉" + (drinkMode ? " Safe!" : "");
         } else {
           fb.classList.add("err");
-          fb.textContent = (skipped ? "Skipped! " : "Out of guesses! ") + (drinkMode ? "🥃 Take a sip!" : "");
+          fb.textContent = (skipped ? "Skipped! " : "Out of guesses! ") + "+0 pts" + (drinkMode ? " • 🥃 Take a sip!" : "");
         }
       }
 
@@ -627,12 +646,13 @@
         $("gameCard").classList.add("hidden");
         $("summaryCard").classList.remove("hidden");
         const wins = results.filter((r) => r && r.won).length;
-        $("sumScore").textContent = wins + " / 7";
+        const totalPts = getTotalScore();
+        $("sumScore").textContent = totalPts + " / 700";
         $("sumEmoji").textContent = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
         const missed = 7 - wins;
         if (drinkMode) {
           $("sumDrink").classList.remove("hidden");
-          $("sumDrink").textContent = missed === 0 ? "🏆 Perfect 7/7! Hand out 2 shots!" : "🥃 Total sips owed: " + missed + (wins >= 5 ? " (Still crushed it!)" : "");
+          $("sumDrink").textContent = missed === 0 ? "🏆 Perfect 7/7! Hand out 2 shots!" : "🥃 " + wins + "/7 right • Total sips owed: " + missed;
         } else {
           $("sumDrink").classList.add("hidden");
         }
@@ -641,10 +661,11 @@
         for (let i = 0; i < 7; i++) {
           const s = songs[i];
           const r = results[i];
+          const ptsLabel = (r && r.won) ? ("+" + (r.points || 0) + " pts" + (r.elapsedSec ? " • " + r.elapsedSec.toFixed(1) + "s" : "")) : "0 pts";
           const div = document.createElement("div");
           div.className = "sum-item";
           div.innerHTML = (s.artUrl ? '<img src="' + s.artUrl + '" alt="" />' : '<img alt="" />') +
-            '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="a">' + esc(s.artist) + '</div></div>' +
+            '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="a">' + esc(s.artist) + ' • ' + ptsLabel + '</div></div>' +
             '<div class="st">' + ((r && r.won) ? '🟩' : '🟥') + '</div>';
           list.appendChild(div);
         }
@@ -680,8 +701,9 @@
       };
       $("shareBtn").onclick = () => {
         const wins = results.filter((r) => r && r.won).length;
+        const totalPts = getTotalScore();
         const bar = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
-        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + wins + "/7  " + bar + "\nhttps://daily7.snorzy.party";
+        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + totalPts + " / 700 pts (" + wins + "/7)  " + bar + "\nhttps://daily7.snorzy.party";
         navigator.clipboard?.writeText(txt).then(() => {
           $("shareBtn").textContent = "✓ Copied!";
           setTimeout(() => { $("shareBtn").textContent = "📋 Copy Share Result"; }, 1800);
