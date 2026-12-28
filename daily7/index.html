@@ -315,7 +315,7 @@
       let results = [];    // null | { won, tries, guesses: [], skipped }
       let curIdx = 0;
       let audio = new Audio();
-      audio.crossOrigin = "anonymous";
+      audio.preload = "auto";
       let clipTimer = null;
       let progTimer = null;
       let clipStartOffset = 0;
@@ -400,14 +400,25 @@
         if (song.previewUrl && song.artUrl) return song;
         try {
           const term = encodeURIComponent(song.title + " " + song.artist);
-          const r = await fetch("https://itunes.apple.com/search?term=" + term + "&entity=song&limit=5");
-          const d = await r.json();
-          const hit = (d.results || []).find((x) => x.previewUrl) || null;
-          if (hit) {
-            if (!song.previewUrl) song.previewUrl = hit.previewUrl;
-            if (!song.artUrl) song.artUrl = (hit.artworkUrl100 || "").replace("100x100", "400x400");
+          const r = await fetch("/api/preview?q=" + term);
+          if (r.ok) {
+            const d = await r.json();
+            if (d.previewUrl && !song.previewUrl) song.previewUrl = d.previewUrl;
+            if (d.artUrl && !song.artUrl) song.artUrl = d.artUrl;
           }
         } catch {}
+        if (!song.previewUrl) {
+          try {
+            const term = encodeURIComponent(song.title + " " + song.artist);
+            const r = await fetch("https://itunes.apple.com/search?term=" + term + "&entity=song&limit=5");
+            const d = await r.json();
+            const hit = (d.results || []).find((x) => x.previewUrl) || null;
+            if (hit) {
+              if (!song.previewUrl) song.previewUrl = hit.previewUrl;
+              if (!song.artUrl) song.artUrl = (hit.artworkUrl100 || "").replace("100x100", "400x400");
+            }
+          } catch {}
+        }
         if (!song.spotifyUrl) {
           song.spotifyUrl = "https://open.spotify.com/search/" + encodeURIComponent(song.title + " " + song.artist);
         }
@@ -445,22 +456,15 @@
         $("stopBtn").classList.add("hidden");
       }
 
-      async function playClip() {
-        stopClip();
-        const s = songs[curIdx];
-        if (!s) return;
-        $("clipStatus").textContent = "Loading clip…";
-        await resolveTrack(s);
-        if (!s.previewUrl) {
-          $("clipStatus").textContent = "No preview found — try Skip";
-          return;
+      function startAudioPlayback(s) {
+        if (audio.src !== s.previewUrl) {
+          audio.src = s.previewUrl;
+          audio.load();
         }
-        audio.src = s.previewUrl;
         clipStartOffset = 0;
-        const startPlay = () => {
-          // Pick a lively offset (e.g. 5s into the 30s preview) if duration allows
+        const doPlay = () => {
           if (isFinite(audio.duration) && audio.duration >= 18) clipStartOffset = 5;
-          audio.currentTime = clipStartOffset;
+          try { audio.currentTime = clipStartOffset; } catch {}
           audio.play().then(() => {
             $("playBtn").classList.add("hidden");
             $("stopBtn").classList.remove("hidden");
@@ -481,8 +485,25 @@
             $("clipStatus").textContent = "Tap Play again to allow audio";
           });
         };
-        if (audio.readyState >= 1) startPlay();
-        else audio.onloadedmetadata = startPlay;
+        if (audio.readyState >= 1) doPlay();
+        else { audio.onloadedmetadata = doPlay; doPlay(); }
+      }
+
+      async function playClip() {
+        stopClip();
+        const s = songs[curIdx];
+        if (!s) return;
+        if (s.previewUrl) {
+          startAudioPlayback(s);
+          return;
+        }
+        $("clipStatus").textContent = "Loading clip…";
+        await resolveTrack(s);
+        if (!s.previewUrl) {
+          $("clipStatus").textContent = "No preview found — try Skip";
+          return;
+        }
+        startAudioPlayback(s);
       }
 
       function renderDots() {
@@ -529,6 +550,11 @@
         if (s.artUrl) {
           $("coverImg").src = s.artUrl;
           $("coverImg").classList.remove("hidden");
+        }
+        if (s.previewUrl) {
+          audio.src = s.previewUrl;
+          audio.load();
+          $("clipStatus").textContent = "Ready — tap Play!";
         }
       }
 
@@ -653,7 +679,7 @@
       $("shareBtn").onclick = () => {
         const wins = results.filter((r) => r && r.won).length;
         const bar = results.map((r) => (r && r.won) ? "🟩" : "🟥").join("");
-        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\\n" + wins + "/7  " + bar + "\\nhttps://snorzy.party";
+        const txt = "Snorzy's Daily 7 — " + (practiceMode ? "Practice" : todayKey) + "\n" + wins + "/7  " + bar + "\nhttps://daily7.snorzy.party";
         navigator.clipboard?.writeText(txt).then(() => {
           $("shareBtn").textContent = "✓ Copied!";
           setTimeout(() => { $("shareBtn").textContent = "📋 Copy Share Result"; }, 1800);
